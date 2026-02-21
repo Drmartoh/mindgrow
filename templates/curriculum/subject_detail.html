@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}{{ subject.name }} – MindGrow{% endblock %}
+{% block page_title %}{{ subject.name }}{% endblock %}
+{% block body_attrs %} data-page="practice"{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto" id="subject-practice-page" data-sound-theme="{{ subject.slug }}">
+  <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-3 mb-3 rounded-xl bg-white/90 dark:bg-slate-800/95 border-2 border-slate-200 dark:border-slate-600 shadow-sm">
+    <div class="flex items-center gap-2">
+      <a href="{% url 'curriculum:subject_list' %}" class="px-3 py-1.5 rounded-lg font-bold text-sm border-2 border-violet-600 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/40" title="Back to all subjects">← All subjects</a>
+      {% if selected_grade is not None %}
+      <a href="{% url 'curriculum:subject_detail' subject.slug %}" class="px-3 py-1.5 rounded-lg font-bold text-sm border-2 border-violet-600 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/40" title="Choose another level">Change level</a>
+      {% endif %}
+    </div>
+    <a href="{% url 'core:student_dashboard' %}" class="px-3 py-1.5 rounded-lg font-bold text-sm border-2 border-slate-500 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700" title="Exit to dashboard">Exit</a>
+  </div>
+
+  <div class="flex items-center gap-4 mb-4 p-3 rounded-2xl game-card border-violet-400 bg-gradient-to-r from-violet-500/10 to-fuchsia-500/10 dark:from-violet-900/30 dark:to-fuchsia-900/30 border">
+    <span class="text-5xl" aria-hidden="true">{{ subject.icon|default:"📚" }}</span>
+    <div class="flex-1">
+      <h2 class="text-2xl font-bold text-slate-900 dark:text-white">{{ subject.name }}</h2>
+      {% if subject.description %}
+      <p class="text-slate-600 dark:text-slate-400 mt-1">{{ subject.description }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if selected_grade is None and curricula_with_counts %}
+  <div class="mb-4 p-4 rounded-2xl game-card border-amber-400 bg-slate-800/80 dark:bg-slate-800 border shadow-xl">
+    <h3 class="text-lg font-bold text-amber-200 mb-0.5 flex items-center gap-2">🎯 Select your level 👇</h3>
+    <p class="text-slate-300 text-sm mb-2">Choose a grade. Each level has missions and practice challenges. 👍</p>
+    <div class="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+      {% for item in curricula_with_counts %}
+      <a href="{% url 'curriculum:subject_detail' subject.slug %}?grade={{ item.curriculum.grade_level }}"
+         class="flex items-center gap-4 rounded-2xl game-card border-2 border-slate-500 bg-slate-700/50 dark:bg-slate-800/80 p-4 hover:border-amber-400 transition-all">
+        <div class="w-16 h-16 rounded-full bg-amber-500/30 border-2 border-amber-400 flex items-center justify-center text-3xl shrink-0" aria-hidden="true">⭐</div>
+        <div class="flex-1 min-w-0">
+          <h4 class="font-bold text-white text-lg">{{ item.grade_display }}</h4>
+          <p class="text-sm text-slate-300 mt-0.5">{{ item.curriculum.description|default:"Missions & challenges." }}</p>
+        </div>
+        <span class="quest-badge">{{ item.total_questions }} challenges</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if selected_grade is not None %}
+  {% if skills %}
+  <div class="mb-4 p-4 rounded-2xl game-card border-green-400 bg-slate-800/80 dark:bg-slate-800 border shadow-xl">
+    <h3 class="text-lg font-bold text-green-200 mb-0.5 flex items-center gap-2">🦸‍♀️ Missions 👉</h3>
+    <p class="text-slate-300 text-sm mb-2">Choose a mission for {{ selected_curriculum.get_grade_display_short }}. Complete challenges to earn coins! 🍕⚾🏀</p>
+    <div class="space-y-2 pr-1">
+      {% for skill in skills %}
+      <div class="rounded-2xl game-card border-2 border-slate-500 bg-slate-700/50 dark:bg-slate-800/80 overflow-hidden hover:border-green-400 transition-all">
+        <div class="flex items-stretch">
+          <div class="flex items-center justify-center w-14 shrink-0 bg-amber-500/30 border-r-2 border-amber-400/50">
+            <span class="text-2xl" aria-hidden="true">⚡</span>
+          </div>
+          <div class="flex-1 min-w-0 p-4 flex flex-col justify-center">
+            <h4 class="font-bold text-white text-lg">{{ skill.name }}</h4>
+            {% if skill.description %}
+            <p class="text-sm text-slate-300 mt-0.5 line-clamp-2">{{ skill.description }}</p>
+            {% else %}
+            <p class="text-sm text-slate-400 mt-0.5">Complete challenges with step-by-step help.</p>
+            {% endif %}
+            {% with resources=skill.get_learning_resources_with_embeds %}
+            {% if resources %}
+            <p class="text-xs text-amber-300 mt-2">▶ Videos available</p>
+            {% endif %}
+            {% endwith %}
+          </div>
+          <div class="flex items-center gap-3 pr-4 flex-shrink-0">
+            <span class="quest-badge">{{ skill.active_questions|default:0 }} challenges</span>
+            <button type="button"
+                    class="game-btn py-2.5 px-4 rounded-xl font-bold bg-green-500 hover:bg-green-400 text-white text-sm whitespace-nowrap border-green-400"
+                    hx-get="{% url 'curriculum:continue_learning' %}?subject={{ subject.slug }}&skill={{ skill.id }}&grade={{ selected_grade }}&first_in_skill=1"
+                    hx-target="#question-container"
+                    hx-swap="innerHTML">
+              Play →
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="game-card rounded-2xl border-4 border-violet-400 bg-slate-800/90 dark:bg-slate-800 overflow-hidden min-h-[320px] shadow-xl">
+    <div id="question-container" class="min-h-[320px] flex flex-col">
+      <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+        <p class="text-slate-300 mb-4 max-w-md">Pick a mission above or start a random challenge below.</p>
+        <button type="button"
+                class="game-btn px-8 py-4 rounded-2xl text-lg font-bold bg-violet-500 hover:bg-violet-400 text-white border-violet-300"
+                hx-get="{% url 'curriculum:continue_learning' %}?subject={{ subject.slug }}&grade={{ selected_grade }}&first_in_skill=1"
+                hx-target="#question-container"
+                hx-swap="innerHTML">
+          🎮 Random challenge
+        </button>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  {% if not curricula_with_counts %}
+  <div class="mb-6 p-6 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 text-center">
+    <p class="text-amber-800 dark:text-amber-200 font-medium">No grade levels available yet for {{ subject.name }}.</p>
+    <p class="text-amber-700 dark:text-amber-300 text-sm mt-2">Ask your teacher to add curriculum for Pre-K through 5th Grade.</p>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {% if user.is_student and progress_list %}
+  <div class="mt-6 bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
+    <h3 class="font-semibold text-slate-900 dark:text-white mb-2">Your progress in {{ subject.name }}</h3>
+    <ul class="space-y-2">
+      {% for p in progress_list|slice:":5" %}
+      <li class="flex justify-between text-sm text-slate-700 dark:text-slate-300">
+        <span>{{ p.skill.name }}</span>
+        <span class="font-medium">{% widthratio p.mastery_level 1 100 %}%</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <a href="{% url 'curriculum:skill_progress' %}" class="text-primary text-sm font-medium hover:underline mt-2 inline-block">View all progress →</a>
+  </div>
+  {% endif %}
+
+  <p class="text-center text-slate-500 dark:text-slate-400 text-xs mt-2">Use the buttons at the top to go back, change level, or exit.</p>
+</div>
+{% endblock %}

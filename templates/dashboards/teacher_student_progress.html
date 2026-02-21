@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ student.get_full_name|default:student.username }} – Progress – MindGrow{% endblock %}
+{% block page_title %}Progress: {{ student.get_full_name|default:student.username }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl">
+  <nav class="text-sm text-slate-600 dark:text-slate-400 mb-4">
+    <a href="{% url 'core:teacher_dashboard' %}" class="text-primary hover:underline">← My Classes</a>
+  </nav>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
+    <p class="text-slate-600 dark:text-slate-400">Progress by subject and skill for {{ student.get_full_name|default:student.username }}.</p>
+    <a href="{% url 'curriculum:progress_pdf_student' student.id %}" class="inline-flex items-center px-4 py-2 rounded-xl font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-primary hover:text-primary transition-colors">📄 Download PDF</a>
+  </div>
+
+  {% if progress_list %}
+  {% for sid, data in progress_by_subject.items %}
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft overflow-hidden mb-6">
+    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
+      <span class="text-2xl">{{ data.subject.icon|default:"📚" }}</span>
+      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">{{ data.subject.name }}</h2>
+    </div>
+    <div class="p-5">
+      <ul class="space-y-4">
+        {% for p in data.items %}
+        <li class="flex items-center gap-4">
+          <div class="flex-1 min-w-0">
+            <p class="font-medium text-slate-900 dark:text-white">{{ p.skill.name }}</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">{{ p.skill.curriculum.name }}</p>
+          </div>
+          <div class="w-32 shrink-0">
+            {% widthratio p.mastery_level 1 100 as pct %}
+            {% include "components/progress_bar.html" with value=pct max=100 show_label=True %}
+          </div>
+          <span class="text-sm text-slate-600 dark:text-slate-400 shrink-0">{{ p.questions_correct }}/{{ p.questions_attempted }} correct</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endfor %}
+  {% if progress_no_subject %}
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft overflow-hidden mb-6">
+    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Other</h2>
+    </div>
+    <div class="p-5">
+      <ul class="space-y-4">
+        {% for p in progress_no_subject %}
+        <li class="flex items-center gap-4">
+          <div class="flex-1 min-w-0">
+            <p class="font-medium text-slate-900 dark:text-white">{{ p.skill.name }}</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">{{ p.skill.curriculum.name }}</p>
+          </div>
+          <div class="w-32 shrink-0">
+            {% widthratio p.mastery_level 1 100 as pct %}
+            {% include "components/progress_bar.html" with value=pct max=100 show_label=True %}
+          </div>
+          <span class="text-sm text-slate-600 dark:text-slate-400 shrink-0">{{ p.questions_correct }}/{{ p.questions_attempted }} correct</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-8 text-center">
+    <p class="text-slate-600 dark:text-slate-400">No progress yet for this student.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

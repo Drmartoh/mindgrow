@@ -1,0 +1,23 @@
+{# Usage: wrap thead + tbody in block table_content #}
+<div class="overflow-x-auto rounded-xl border border-slate-200">
+    <table class="min-w-full divide-y divide-slate-200">
+        {% block table_content %}
+        <thead class="bg-slate-50">
+            <tr>
+                {% for header in headers %}
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">{{ header }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-slate-200">
+            {% for row in rows %}
+            <tr class="hover:bg-slate-50">
+                {% for cell in row %}
+                <td class="px-4 py-3 text-sm text-slate-700">{{ cell }}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+        {% endblock %}
+    </table>
+</div>

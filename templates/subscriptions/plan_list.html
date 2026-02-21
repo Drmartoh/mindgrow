@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Plans – MindGrow{% endblock %}
+{% block page_title %}Plans{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl space-y-6">
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft p-6">
+    <h2 class="text-xl font-semibold text-slate-900 dark:text-white mb-2">Choose a plan</h2>
+    <p class="text-slate-600 dark:text-slate-400 text-sm">Upgrade for more subjects and features.</p>
+    {% if mindgrow_plan %}
+    <p class="text-sm text-primary mt-2">Your current plan: <strong>{{ mindgrow_plan.name }}</strong></p>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for plan in plans %}
+    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft overflow-hidden {% if mindgrow_plan and mindgrow_plan.id == plan.id %}ring-2 ring-primary{% endif %}">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+        <h3 class="font-semibold text-slate-900 dark:text-white">{{ plan.name }}</h3>
+        <p class="text-2xl font-bold text-primary mt-1">
+          {% if plan.price_monthly == 0 %}Free{% else %}${{ plan.price_monthly }}/mo{% endif %}
+        </p>
+        {% if plan.price_yearly %}<p class="text-sm text-slate-500 dark:text-slate-400">${{ plan.price_yearly }}/year</p>{% endif %}
+      </div>
+      <div class="p-5">
+        {% if plan.description %}<p class="text-sm text-slate-600 dark:text-slate-400 mb-3">{{ plan.description }}</p>{% endif %}
+        {% if plan.features %}
+        <ul class="text-sm text-slate-600 dark:text-slate-400 space-y-1 mb-4">
+          {% for f in plan.features %}
+          <li>• {{ f }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% if plan.max_students %}<p class="text-xs text-slate-500 dark:text-slate-400">Up to {{ plan.max_students }} students</p>{% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <p class="text-slate-600 dark:text-slate-400 col-span-full">No plans available. Check back later.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

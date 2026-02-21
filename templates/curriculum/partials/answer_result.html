@@ -1,0 +1,108 @@
+{# Kid-friendly feedback: actions at TOP (exit, back, next). Compact content. Encouraging words audible. #}
+<div class="result-popup-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true">
+  <div class="flex flex-col w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border-4 border-green-400 shadow-2xl mg-popup-result-bg animate-fade-in relative" id="answer-result-container" data-is-correct="{{ is_correct|yesno:'true,false' }}" {% if encouragement_audio_url %}data-encouragement-audio-url="{{ encouragement_audio_url }}"{% endif %}>
+    <div class="flex flex-wrap items-center justify-between gap-2 p-3 border-b-2 border-green-500 bg-green-200/80 rounded-t-2xl shrink-0 sticky top-0 z-10">
+      <div class="flex items-center gap-2">
+        <a href="{% url 'curriculum:subject_list' %}" class="px-3 py-1.5 rounded-lg bg-white/90 text-green-800 font-bold text-sm border-2 border-green-700 hover:bg-white" title="Back to all subjects">← Subjects</a>
+        {% if subject %}
+        <a href="{% url 'curriculum:subject_detail' subject.slug %}{% if grade_level is not None %}?grade={{ grade_level }}{% endif %}" class="px-3 py-1.5 rounded-lg bg-white/90 text-green-800 font-bold text-sm border-2 border-green-700 hover:bg-white" title="Choose another subject">Change subject</a>
+        {% endif %}
+      </div>
+      <div class="flex items-center gap-2">
+        {% if next_question %}
+        <button type="button" class="px-4 py-2 rounded-xl text-sm font-bold bg-green-600 text-white border-2 border-green-800 hover:bg-green-700 shadow" hx-get="{% url 'curriculum:continue_learning' %}?{% if subject %}subject={{ subject.slug }}{% endif %}{% if skill_id %}{% if subject %}&amp;{% endif %}skill={{ skill_id }}{% endif %}{% if grade_level is not None %}{% if subject or skill_id %}&amp;{% endif %}grade={{ grade_level }}{% endif %}" hx-target="#question-container" hx-swap="innerHTML">Next →</button>
+        {% else %}
+        <button type="button" class="px-4 py-2 rounded-xl text-sm font-bold bg-green-600 text-white border-2 border-green-800 hover:bg-green-700 shadow" hx-get="{% url 'curriculum:continue_learning' %}?{% if subject %}subject={{ subject.slug }}{% endif %}{% if skill_id %}{% if subject %}&amp;{% endif %}skill={{ skill_id }}{% endif %}{% if grade_level is not None %}{% if subject or skill_id %}&amp;{% endif %}grade={{ grade_level }}{% endif %}" hx-target="#question-container" hx-swap="innerHTML">Play again</button>
+        {% endif %}
+        {% if subject %}
+        <a href="{% url 'curriculum:subject_detail' subject.slug %}{% if grade_level is not None %}?grade={{ grade_level }}{% endif %}" class="flex items-center justify-center w-9 h-9 rounded-full bg-green-700 text-white hover:bg-green-800 border-2 border-green-800 font-bold text-lg leading-none" title="Exit">×</a>
+        {% endif %}
+      </div>
+    </div>
+  <div class="p-4 md:p-5 flex-1 overflow-y-auto">
+  {% if is_correct %}
+  <div class="flex flex-col items-center text-center">
+    <div class="w-16 h-16 rounded-full bg-amber-400 flex items-center justify-center text-4xl mb-1 animate-bounce-soft border-4 border-amber-600 shadow-lg">✓</div>
+    <p class="text-xs font-bold text-amber-700 uppercase tracking-wider mb-0.5">Power up!</p>
+    <p class="text-xl md:text-2xl font-extrabold text-green-700 dark:text-green-400 mb-1" data-encouraging-message="">Good job!</p>
+    <p class="text-slate-600 dark:text-slate-400 text-sm mb-2">Correct!</p>
+    <div class="flex gap-1 text-2xl flex-wrap justify-center mb-2" aria-hidden="true">🦸 🎉 ⭐ 🏆 🌟</div>
+    <div class="w-full max-w-xl mx-auto text-left rounded-xl bg-amber-100 dark:bg-slate-800 border-2 border-amber-400 dark:border-amber-500 p-3 shadow mb-2" id="solution-explanation-box">
+      <p class="text-base font-bold text-slate-900 dark:text-slate-100 mb-2">How we get the answer:</p>
+      {% if solution_steps %}
+      <ol class="list-decimal list-inside space-y-1.5 text-slate-800 dark:text-slate-200 text-sm mb-3">
+        {% for step in solution_steps %}
+        <li>{{ step }}</li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="text-slate-800 dark:text-slate-200 text-sm mb-3">{% if question.explanation %}{{ question.explanation }}{% else %}The correct answer is <strong>{{ correct_answer_value|default:correct_answer }}</strong>.{% endif %}</p>
+      {% endif %}
+      {% if solution_speech_text %}
+      <p class="text-slate-600 dark:text-slate-400 text-sm mb-2">Tap below to hear the full explanation read aloud:</p>
+      <button type="button" class="listen-explanation mg-voice-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-base border-2 border-white shadow-md text-white" {% if audio_explanation_url %}data-audio-url="{{ audio_explanation_url }}"{% endif %} data-speak-text="{{ solution_speech_text|force_escape }}" data-speak-chunked="true" title="Hear how to arrive at the answer">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        Listen: How to get the answer
+      </button>
+      {% else %}
+      <p class="text-slate-600 dark:text-slate-400 text-sm">The correct answer is <strong>{{ correct_answer_value|default:correct_answer }}</strong>.</p>
+      {% endif %}
+    </div>
+    {% with parts=question.get_visual_parts %}
+      {% if parts %}
+      {% include "curriculum/partials/math_visual_solution.html" with parts=parts title="See how it works:" explanation_sentence=question.get_visual_explanation_sentence %}
+      {% endif %}
+    {% endwith %}
+    <p class="text-lg font-bold text-amber-700 mt-4 flex items-center gap-2 justify-center">🪙 +{{ points_earned }} coins</p>
+    {% for msg in bonus_messages %}
+    <p class="text-sm font-semibold text-green-600 dark:text-green-400 mt-1">{{ msg }}</p>
+    {% endfor %}
+    {% if current_streak > 1 %}
+    <p class="text-orange-500 font-bold mt-2 text-xl">🔥 {{ current_streak }} in a row!</p>
+    {% endif %}
+    <p class="text-sm text-slate-600 dark:text-slate-400 mt-2">Total: {{ total_points }} coins</p>
+  </div>
+  {% else %}
+  <div class="flex-1">
+    <div class="flex items-center gap-3 mb-4 p-4 rounded-2xl bg-orange-100 dark:bg-orange-900/20 border-2 border-orange-400">
+      <div class="w-14 h-14 rounded-full bg-orange-200 dark:bg-orange-800/40 flex items-center justify-center text-3xl">😢</div>
+      <div>
+        <h3 class="text-xl font-bold text-slate-800 dark:text-slate-200">Try again</h3>
+        <p class="text-slate-600 dark:text-slate-400">The correct answer was <strong>{{ correct_answer_value|default:correct_answer }}</strong>. You'll get it next time!</p>
+      </div>
+    </div>
+    <div class="flex gap-2 text-2xl mb-3" aria-hidden="true">😔 💪</div>
+    <div class="p-4 rounded-2xl bg-amber-100 dark:bg-slate-800 border-2 border-amber-400 dark:border-amber-500 mb-4 shadow-lg" id="solution-explanation-box-wrong">
+      <p class="text-base font-bold text-slate-900 dark:text-slate-100 mb-2">How to arrive at the answer:</p>
+      {% if solution_steps %}
+      <ol class="list-decimal list-inside space-y-1.5 text-slate-800 dark:text-slate-200 text-sm mb-3">
+        {% for step in solution_steps %}
+        <li>{{ step }}</li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="text-slate-800 dark:text-slate-200 text-sm mb-3">{% if question.explanation %}{{ question.explanation }}{% else %}The correct answer is <strong>{{ correct_answer_value|default:correct_answer }}</strong>.{% endif %}</p>
+      {% endif %}
+      {% if solution_speech_text %}
+      <p class="text-slate-600 dark:text-slate-400 text-sm mb-2">Tap below to hear the full explanation read aloud:</p>
+      <button type="button" class="listen-explanation mg-voice-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-base border-2 border-white shadow-md text-white" {% if audio_explanation_url %}data-audio-url="{{ audio_explanation_url }}"{% endif %} data-speak-text="{{ solution_speech_text|force_escape }}" data-speak-chunked="true" title="Hear how to arrive at the answer">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        Listen: How to get the answer
+      </button>
+      {% else %}
+      <p class="text-slate-600 dark:text-slate-400 text-sm">The correct answer is <strong>{{ correct_answer_value|default:correct_answer }}</strong>.</p>
+      {% endif %}
+    </div>
+    {% with parts=question.get_visual_parts %}
+      {% if parts %}
+      {% include "curriculum/partials/math_visual_solution.html" with parts=parts title="Here's how:" explanation_sentence=question.get_visual_explanation_sentence %}
+      {% endif %}
+    {% endwith %}
+    <p class="text-slate-600 dark:text-slate-400 text-sm font-medium">Keep practicing – you'll get it! 💪</p>
+  </div>
+  {% endif %}
+
+  <p class="text-center text-slate-500 dark:text-slate-400 text-xs mt-2">Use the buttons at the top to go back, change subject, or continue.</p>
+  </div>
+  </div>
+</div>

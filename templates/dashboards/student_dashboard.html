@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Learn – MindGrow{% endblock %}
+{% block page_title %}Learn{% endblock %}
+{% block body_attrs %} data-page="dashboard"{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto" id="student-dashboard" data-sound-theme="dashboard">
+  {# GAME HUD: Score (coins), Streak (fire), Level progress, Mastered (trophy) #}
+  <div class="game-hud rounded-2xl p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-4 flex-wrap">
+      <div class="quest-badge inline-flex items-center gap-2 px-4 py-2 rounded-xl">
+        <span class="text-2xl" aria-hidden="true">🪙</span>
+        <span class="text-xl font-bold text-slate-900">{{ student_profile.total_points|default:0 }}</span>
+        <span class="text-xs uppercase font-bold opacity-80">Coins</span>
+      </div>
+      <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/20 border-2 border-white/40">
+        <span class="text-2xl">🔥</span>
+        <div class="text-center">
+          <p class="text-xl font-bold text-white">{{ student_profile.current_streak|default:0 }}</p>
+          <p class="text-xs text-white/90 uppercase font-bold">Streak</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/20 border-2 border-white/40">
+        <span class="text-2xl">📊</span>
+        <div class="text-center">
+          <p class="text-lg font-bold text-white">{{ student_profile.questions_today|default:0 }}</p>
+          <p class="text-xs text-white/90 uppercase">Today</p>
+        </div>
+      </div>
+      {% if total_mastered|default:0 > 0 %}
+      <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/20 border-2 border-white/40">
+        <span class="text-2xl">🏆</span>
+        <div class="text-center">
+          <p class="text-lg font-bold text-white">{{ total_mastered }}</p>
+          <p class="text-xs text-white/90 uppercase">Mastered</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    <a href="{% url 'core:settings' %}#superhero" class="flex items-center gap-2 rounded-xl px-3 py-2 bg-white/20 border-2 border-white/40 hover:bg-white/30 transition-colors" title="Choose your hero and name">
+      <span class="text-3xl" aria-hidden="true">{% if student_profile %}{{ student_profile.get_superhero_emoji }}{% else %}🦸‍♂️{% endif %}</span>
+      <div class="text-left">
+        <span class="text-sm font-bold text-white uppercase block">Your hero</span>
+        <span class="text-xs text-white/90">{% if student_profile.superhero_custom_name %}{{ student_profile.superhero_custom_name }}{% else %}Tap to choose & name{% endif %}</span>
+      </div>
+    </a>
+  </div>
+
+  {# Daily goal = LEVEL progress bar (AdaptedMind blue style) #}
+  <div class="mb-6 p-5 rounded-2xl game-card border-2 bg-gradient-to-br from-[#4A90E2] to-[#5BA3F5] border-[#3B7BC9]">
+    <div class="flex items-center justify-between mb-2">
+      <h3 class="font-bold text-white flex items-center gap-2"><span>⭐</span> Daily quest <span aria-hidden="true">👍</span></h3>
+      <span class="text-sm font-bold text-white">
+        {{ student_profile.questions_today|default:0 }} / {{ student_profile.daily_goal|default:5 }} questions
+      </span>
+    </div>
+    <div class="level-bar h-6 flex">
+      <div class="level-fill" style="width: {{ daily_goal_percent|default:0 }}%;"></div>
+    </div>
+    {% if goal_reached_today %}
+    <p class="mt-3 text-sm font-bold text-[#9BFF00] flex items-center gap-2">🎉 Quest complete! Amazing!</p>
+    {% elif almost_there %}
+    <p class="mt-3 text-sm font-bold text-white/90">Almost there! {{ questions_left_for_goal }} more to level up! 💪</p>
+    {% elif student_profile.daily_goal|default:5 > 0 %}
+    <p class="mt-3 text-sm text-white/80">Complete {{ student_profile.daily_goal|default:5 }} questions today to earn bonus coins!</p>
+    {% endif %}
+  </div>
+
+  {# Smart Practice = MAIN QUEST CTA (AdaptedMind blue + lime) #}
+  <div class="mb-6 p-6 rounded-2xl game-card border-2 border-[#4A90E2] bg-gradient-to-br from-[#4A90E2] to-[#5BA3F5] text-center relative overflow-hidden">
+    <div class="absolute top-2 right-2 text-4xl opacity-30" aria-hidden="true">🦸‍♀️</div>
+    <h2 class="text-2xl font-bold text-white mb-1">⚡ Main quest</h2>
+    <p class="text-white/90 mb-5 max-w-lg mx-auto">Play Smart Practice — we pick the perfect challenges for you!</p>
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-2">
+      {% if recommended_subject %}
+      <a href="{% url 'curriculum:subject_detail' recommended_subject.slug %}" class="game-btn px-8 py-4 rounded-2xl text-lg border-lime-600">
+        🎮 Play now!
+      </a>
+      {% else %}
+      <a href="{% url 'curriculum:subject_list' %}" class="game-btn px-8 py-4 rounded-2xl text-lg border-lime-600">
+        🎮 Choose quest
+      </a>
+      {% endif %}
+    </div>
+    <p class="text-xs text-white/70">Or pick a subject below.</p>
+  </div>
+
+  {# Subjects = QUESTS (cartoon/superhero style cards) #}
+  <div class="mb-6">
+    <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-2">🦸‍♂️ Your quests</h2>
+    <p class="text-slate-600 dark:text-slate-400 text-sm mb-4">Pick a subject to start a mission. Each topic is a level — beat it to earn coins and level up!</p>
+
+    {% if not subjects %}
+    <div class="mg-card p-6 text-center border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20">
+      <p class="text-amber-800 dark:text-amber-200 font-medium">No quests available yet.</p>
+      <p class="text-amber-700 dark:text-amber-300 text-sm mt-2">Ask your teacher to add subjects and curriculum.</p>
+      <a href="{% url 'curriculum:subject_list' %}" class="inline-block mt-3 text-primary font-medium hover:underline">View subjects</a>
+    </div>
+    {% else %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {% for item in subjects_with_progress %}
+      {% with slug=item.subject.slug|lower name=item.subject.name|lower %}
+      <a href="{% url 'curriculum:subject_detail' item.subject.slug %}"
+         class="block game-card rounded-2xl overflow-hidden transition-all p-5 {% if 'math' in slug or 'math' in name %}border-[#4A90E2] bg-gradient-to-br from-[#4A90E2]/20 to-[#51D5D2]/20{% elif 'science' in slug or 'science' in name %}border-[#4A90E2] bg-gradient-to-br from-[#4A90E2]/15 to-[#51D5D2]/15{% elif 'reading' in slug or 'reading' in name %}border-[#4A90E2] bg-gradient-to-br from-[#4A90E2]/15 to-[#9BFF00]/10{% else %}border-[#4A90E2] bg-gradient-to-br from-[#4A90E2]/20 to-[#B2DFDB]/30{% endif %}">
+        <div class="flex items-center gap-4">
+          <span class="text-4xl shrink-0 drop-shadow-md" aria-hidden="true">{{ item.subject.icon|default:"📚" }}</span>
+          <div class="min-w-0 flex-1">
+            <h3 class="font-bold text-slate-900 dark:text-white text-lg">{{ item.subject.name }}</h3>
+            {% if item.skills_done > 0 %}
+            <p class="text-sm text-slate-600 dark:text-slate-300 font-medium mt-1">{{ item.mastered }} / {{ item.skills_done }} levels</p>
+            {% if item.mastered > 0 %}
+            <span class="inline-block mt-1 text-xs font-bold text-amber-700 bg-amber-200 px-2 py-0.5 rounded-full">🏆 {{ item.mastered }} mastered</span>
+            {% endif %}
+            {% else %}
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Start mission</p>
+            {% endif %}
+          </div>
+          <span class="flex items-center justify-center w-10 h-10 rounded-xl game-btn text-xl shrink-0" aria-hidden="true">👉</span>
+        </div>
+      </a>
+      {% endwith %}
+      {% endfor %}
+    </div>
+    <a href="{% url 'curriculum:subject_list' %}" class="inline-block mt-3 text-primary font-bold hover:underline">View all quests →</a>
+    {% endif %}
+  </div>
+
+  <div class="flex flex-wrap gap-4 items-center">
+    <a href="{% url 'curriculum:skill_progress' %}" class="game-btn px-5 py-2.5 rounded-xl font-bold border-lime-600">
+      📊 Progress report
+    </a>
+    {% if student_profile.link_code %}
+    <div class="bg-slate-100 dark:bg-slate-800 rounded-xl px-4 py-2 border-2 border-slate-200 dark:border-slate-700">
+      <span class="text-sm text-slate-600 dark:text-slate-400">Parent code:</span>
+      <strong class="ml-2 text-lg tracking-wider text-slate-900 dark:text-white">{{ student_profile.link_code }}</strong>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

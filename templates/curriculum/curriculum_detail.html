@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ curriculum.name }} – MindGrow{% endblock %}
+{% block page_title %}{{ curriculum.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+  <nav class="text-sm text-slate-600 mb-4">
+    <a href="{% url 'curriculum:subject_list' %}" class="text-primary hover:underline">Subjects</a>
+    {% if curriculum.subject %}
+    <span class="mx-1">/</span>
+    <a href="{% url 'curriculum:subject_detail' curriculum.subject.slug %}" class="text-primary hover:underline">{{ curriculum.subject.name }}</a>
+    {% endif %}
+    <span class="mx-1">/</span>
+    <span class="text-dark font-medium">{{ curriculum.name }}</span>
+  </nav>
+
+  <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-200">
+      <h2 class="text-xl font-bold text-dark">{{ curriculum.name }}</h2>
+      <p class="text-slate-600 mt-1">{{ curriculum.get_kind_display }}{% if curriculum.grade_level %} · Grade {{ curriculum.grade_level }}{% endif %}</p>
+      {% if curriculum.description %}
+      <p class="text-slate-600 mt-2">{{ curriculum.description }}</p>
+      {% endif %}
+    </div>
+    <div class="p-5">
+      <h3 class="font-semibold text-dark mb-3">Skills ({{ curriculum.skills.count }})</h3>
+      <ul class="space-y-2">
+        {% for skill in curriculum.skills.all %}
+        <li class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+          <span>{{ skill.name }}</span>
+          <span class="text-sm text-slate-500">{{ skill.questions.count }} questions</span>
+        </li>
+        {% empty %}
+        <li class="text-slate-500">No skills in this curriculum yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  {% if curriculum.subject and user.is_student %}
+  <div class="mt-6">
+    <a href="{% url 'curriculum:subject_detail' curriculum.subject.slug %}"
+       class="inline-flex items-center px-4 py-2 rounded-lg font-medium bg-primary text-white hover:bg-blue-700">
+      Practice {{ curriculum.subject.name }}
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

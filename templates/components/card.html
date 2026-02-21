@@ -1,0 +1,10 @@
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden {% block card_extra_class %}{% endblock %}" {% block card_attrs %}{% endblock %}>
+    {% if title %}
+    <div class="px-5 py-4 border-b border-slate-200">
+        <h3 class="text-lg font-semibold text-dark">{{ title }}</h3>
+    </div>
+    {% endif %}
+    <div class="p-5 {% block card_body_class %}{% endblock %}">
+        {% block card_content %}{% endblock %}
+    </div>
+</div>

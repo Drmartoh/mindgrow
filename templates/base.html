@@ -1,0 +1,678 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="h-full scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MindGrow – Adaptive learning for every student.">
+    <title>{% block title %}MindGrow{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { DEFAULT: '#4A90E2', dark: '#3B7BC9' },
+                        am: {
+                            teal: '#51D5D2',
+                            blue: '#4A90E2',
+                            lime: '#9BFF00',
+                            lavender: '#E6E6FA',
+                            mint: '#B2DFDB',
+                        },
+                    },
+                    fontFamily: { sans: ['Nunito', 'sans-serif'] },
+                    animation: { 'bounce-soft': 'bounce-soft 0.6s ease-out' },
+                    keyframes: { 'bounce-soft': { '0%, 100%': { transform: 'scale(1)' }, '50%': { transform: 'scale(1.08)' } } },
+                }
+            }
+        };
+    </script>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        :root {
+            --am-teal: #51D5D2;
+            --am-blue: #4A90E2;
+            --am-lime: #9BFF00;
+            --am-lavender: #E6E6FA;
+            --am-mint: #B2DFDB;
+            /* Reference UI: question card & options */
+            --am-card-blue: #30A7E3;
+            --am-bubble-blue: #47C2F8;
+            --am-option-green: #7DD93F;
+            --am-voice-pink: #E74C88;
+            --am-cream: #FFF8E7;
+        }
+        body { font-family: 'Nunito', sans-serif; }
+        .game-btn, .mg-card, a.game-card, .mg-option-row, .mg-voice-btn, button[class*="rounded"] { transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease; }
+        .game-btn:hover, .mg-voice-btn:hover { transform: scale(1.03); }
+        .mg-card:hover, a.game-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
+        .mg-option-row:hover { transform: translateX(4px); }
+        .bg-mg-page {
+            background: linear-gradient(160deg, var(--am-lavender) 0%, #D4E8E6 40%, var(--am-mint) 100%);
+            background-attachment: fixed;
+        }
+        .dark .bg-mg-page { background: linear-gradient(160deg, #2d2a4a 0%, #1e3a3a 100%); }
+        .mg-card { @apply rounded-2xl border-2 border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 shadow-lg; }
+        .mg-btn-primary { background: var(--am-blue); @apply rounded-xl font-bold px-6 py-3 text-white hover:opacity-90 transition-opacity border-2 border-blue-700; }
+        .mg-sidebar-accent { background: linear-gradient(to bottom, #51D5D2, #4A90E2, #9BFF00); width: 4px; }
+        .mg-header-teal { background: var(--am-teal); }
+        .math-visual-icons { display: inline-block; }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        .animate-fade-in { animation: fade-in 0.25s ease-out; }
+        @keyframes mg-pop { 0% { transform: scale(0.8); opacity: 0.6; } 50% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+        .mg-encourage-pop { animation: mg-pop 0.4s ease-out; }
+        .game-hud { background: linear-gradient(135deg, var(--am-blue) 0%, #5BA3F5 100%); border: 2px solid rgba(255,255,255,0.3); @apply rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4; }
+        .game-card { @apply rounded-2xl border-2 shadow-lg transition-all; border-color: rgba(74,144,226,0.5); }
+        .game-btn { background: var(--am-lime); color: #1a1a1a; @apply inline-flex items-center justify-center font-bold rounded-xl border-2 border-lime-600 transition-opacity hover:opacity-90; }
+        .quest-badge { background: var(--am-lime); color: #1a1a1a; @apply inline-flex items-center gap-2 rounded-xl border-2 border-lime-600 px-3 py-1.5 text-sm font-bold; }
+        .level-bar { @apply h-6 flex rounded-full overflow-hidden; background: rgba(0,0,0,0.2); }
+        .level-fill { background: var(--am-lime); @apply rounded-full transition-all duration-300; }
+        .mg-option-row { @apply flex items-center gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all; background: var(--am-option-green); border-color: rgba(255,255,255,0.9); color: white; font-weight: 700; }
+        .mg-option-row:hover { filter: brightness(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .mg-option-row:has(:checked) { border-color: white; box-shadow: 0 4px 14px rgba(0,0,0,0.2), inset 0 0 0 3px rgba(255,255,255,0.5); }
+        .dark .mg-option-row { background: #5eb82a; border-color: rgba(255,255,255,0.7); }
+        .dark .mg-option-row:hover { filter: brightness(1.1); }
+        .mg-option-letter { @apply flex items-center justify-center rounded-full w-10 h-10 shrink-0 text-lg font-bold text-white border-2 border-white; background: #5cb82e; }
+        .dark .mg-option-letter { background: #4a9a24; }
+        .mg-voice-btn { @apply flex items-center justify-center w-10 h-10 shrink-0 rounded-full border-2 border-white transition-transform hover:scale-105; background: var(--am-voice-pink); color: white; }
+        .mg-voice-btn svg { width: 1.25rem; height: 1.25rem; }
+        .dark .mg-voice-btn { background: #c93d6e; border-color: rgba(255,255,255,0.8); }
+        .mg-question-card { background: var(--am-card-blue); border: 4px solid var(--am-cream); }
+        .dark .mg-question-card { background: #1a7ab8; border-color: #475569; }
+        .mg-question-bubble { background: var(--am-bubble-blue); border: 2px solid white; @apply rounded-2xl px-5 py-4 text-center; color: white; font-weight: 700; }
+        .dark .mg-question-bubble { background: #2a9fd4; border-color: rgba(255,255,255,0.9); }
+        .mg-question-card-header { background: var(--am-card-blue); }
+        .dark .mg-question-card-header { background: #1a7ab8; border-color: rgba(255,255,255,0.2); }
+        /* Popup background images (kids/cartoon) */
+        .mg-popup-question-bg {
+            background-image: linear-gradient(to bottom, rgba(48,167,227,0.88), rgba(48,167,227,0.92)), url("https://cdn.photoroom.com/v2/image-cache?path=gs://background-7ef44.appspot.com/backgrounds_v3/cartoon/06_cartoon.jpg");
+            background-size: cover;
+            background-position: center;
+        }
+        .mg-popup-result-bg {
+            background-image: linear-gradient(to bottom, rgba(240,253,244,0.88), rgba(220,252,231,0.9)), url("https://cdn.photoroom.com/v2/image-cache?path=gs://background-7ef44.appspot.com/backgrounds_v3/cartoon/10_cartoon.jpg");
+            background-size: cover;
+            background-position: center;
+        }
+        .dark .mg-popup-result-bg {
+            background-image: linear-gradient(to bottom, rgba(20,83,45,0.85), rgba(22,101,52,0.9)), url("https://cdn.photoroom.com/v2/image-cache?path=gs://background-7ef44.appspot.com/backgrounds_v3/cartoon/10_cartoon.jpg");
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-full bg-mg-page text-slate-900 dark:text-slate-100" {% if user.is_authenticated and user.is_student %}data-student="true"{% endif %} {% block body_attrs %}{% endblock %}>
+    <script>window.MINDGROW_BG_MUSIC_URL = "{% static 'audio/Carefree (chosic.com).mp3' %}";</script>
+    {% block body %}
+    <div class="flex h-full">
+        {% block sidebar %}
+        {% if user.is_authenticated %}
+        <aside class="w-64 min-h-screen bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col shrink-0">
+            <div class="mg-sidebar-accent absolute left-0 top-0 bottom-0 rounded-l"></div>
+            <div class="p-4 border-b border-slate-200 dark:border-slate-700 relative z-10">
+                <a href="{% url 'core:dashboard_redirect' %}" class="text-xl font-bold text-primary">MindGrow</a>
+            </div>
+            <nav class="p-3 flex-1 space-y-0.5 relative z-10">
+                <a href="{% url 'core:dashboard_redirect' %}" class="block px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">Dashboard</a>
+                {% if user.is_student %}
+                <a href="{% url 'core:student_dashboard' %}" class="block px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">Learn</a>
+                <a href="{% url 'curriculum:subject_list' %}" class="block px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">Subjects</a>
+                <a href="{% url 'curriculum:skill_progress' %}" class="block px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">My Progress</a>
+                {% endif %}
+                {% if user.is_parent %}
+                <a href="{% url 'core:parent_dashboard' %}" class="block px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">My Children</a>
+                {% endif %}
+                {% if user.is_teacher %}
+                <a href="{% url 'core:teacher_dashboard' %}" class="block px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">My Classes</a>
+                {% endif %}
+                {% if user.is_school_admin %}
+                <a href="{% url 'core:school_dashboard' %}" class="block px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">School</a>
+                {% endif %}
+                {% if user.is_platform_admin %}
+                <a href="{% url 'core:platform_dashboard' %}" class="block px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">Platform</a>
+                <a href="/admin/" class="block px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">Admin</a>
+                {% endif %}
+                <a href="{% url 'core:settings' %}" class="block px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">Settings</a>
+            </nav>
+            <div class="p-3 border-t border-slate-200 dark:border-slate-700 relative z-10">
+                <span class="block px-3 py-2 text-sm text-slate-500 truncate">{{ user.get_full_name|default:user.username }}</span>
+                <a href="{% url 'core:logout' %}" class="block px-3 py-2 text-sm text-slate-600 dark:text-slate-300">Sign out</a>
+            </div>
+        </aside>
+        {% endif %}
+        {% endblock %}
+        <div class="flex-1 flex flex-col min-w-0">
+            {% block navbar %}
+            {% if user.is_authenticated %}
+            {% if user.is_student %}
+            <header class="h-14 mg-header-teal flex items-center justify-between px-4 md:px-6 shrink-0 shadow">
+                <a href="{% url 'core:dashboard_redirect' %}" class="text-xl font-bold text-white">MindGrow</a>
+                <nav class="hidden sm:flex items-center gap-1">
+                    <a href="{% url 'core:student_dashboard' %}" class="px-3 py-2 rounded-lg text-white/90 hover:bg-white/20 text-sm font-medium">Learn</a>
+                    <a href="{% url 'curriculum:subject_list' %}" class="px-3 py-2 rounded-lg text-white/90 hover:bg-white/20 text-sm font-medium">Subjects</a>
+                    <a href="{% url 'curriculum:skill_progress' %}" class="px-3 py-2 rounded-lg text-white/90 hover:bg-white/20 text-sm font-medium">My Progress</a>
+                </nav>
+                <div class="flex items-center gap-2">
+                    <span class="text-white text-sm font-medium">Hi, {{ user.first_name|default:user.username }}</span>
+                    <button type="button" id="game-music-toggle" class="p-2 rounded-lg bg-white/20 text-white hover:bg-white/30 text-sm" title="Music on/off" aria-label="Toggle music">🎵</button>
+                    <div x-data="{ dark: document.documentElement.classList.contains('dark') }" x-init="$watch('dark', v => { document.documentElement.classList.toggle('dark', v); localStorage.setItem('mindgrow_theme', v ? 'dark' : 'light') })">
+                        <button type="button" @click="dark = !dark" class="p-2 rounded-lg bg-white/20 text-white hover:bg-white/30" aria-label="Toggle theme">🌙</button>
+                    </div>
+                </div>
+            </header>
+            {% else %}
+            <header class="h-14 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-between px-6 shrink-0">
+                <h1 class="text-lg font-semibold text-slate-900 dark:text-white">{% block page_title %}Dashboard{% endblock %}</h1>
+                <div x-data="{ dark: document.documentElement.classList.contains('dark') }" x-init="$watch('dark', v => { document.documentElement.classList.toggle('dark', v); localStorage.setItem('mindgrow_theme', v ? 'dark' : 'light') })">
+                    <button type="button" @click="dark = !dark" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">🌙</button>
+                </div>
+            </header>
+            {% endif %}
+            {% endif %}
+            {% endblock %}
+            <main class="flex-1 p-4 md:p-5 overflow-auto">
+                {% if messages %}
+                <ul class="mb-4 space-y-2">
+                    {% for message in messages %}
+                    <li class="px-4 py-3 rounded-xl text-sm font-medium {% if message.tags == 'error' %}bg-red-100 text-red-800{% elif message.tags == 'success' %}bg-green-100 text-green-800{% else %}bg-slate-100 text-slate-800{% endif %} animate-fade-in">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    {% endblock %}
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
+    <script>
+    (function() {
+        var BACKGROUND_URLS = [
+            "https://cdn.photoroom.com/v2/image-cache?path=gs://background-7ef44.appspot.com/backgrounds_v3/cartoon/03_cartoon.jpg",
+            "https://cdn.photoroom.com/v2/image-cache?path=gs://background-7ef44.appspot.com/backgrounds_v3/cartoon/44_cartoon.jpg",
+            "https://cdn.photoroom.com/v2/image-cache?path=gs://background-7ef44.appspot.com/backgrounds_v3/cartoon/48_cartoon.jpg",
+            "https://cdn.photoroom.com/v2/image-cache?path=gs://background-7ef44.appspot.com/backgrounds_v3/cartoon/31_cartoon.jpg",
+            "https://cdn.photoroom.com/v2/image-cache?path=gs://background-7ef44.appspot.com/backgrounds_v3/cartoon/06_cartoon.jpg",
+            "https://cdn.photoroom.com/v2/image-cache?path=gs://background-7ef44.appspot.com/backgrounds_v3/cartoon/10_cartoon.jpg",
+            "https://cdn.photoroom.com/v2/image-cache?path=gs://background-7ef44.appspot.com/backgrounds_v3/cartoon/07_cartoon.jpg",
+            "https://cdn.photoroom.com/v2/image-cache?path=gs://background-7ef44.appspot.com/backgrounds_v3/cartoon/02_cartoon.jpg",
+            "https://freevector-images.s3.amazonaws.com/uploads/vector/preview/192184/KIDS_ROOM_DECOR_1.jpg",
+        ];
+        var BACKGROUNDS = {
+            dashboard: BACKGROUND_URLS,
+            subjects: BACKGROUND_URLS,
+            practice: BACKGROUND_URLS,
+            progress: BACKGROUND_URLS,
+            default: BACKGROUND_URLS,
+        };
+        function applyRandomBackground() {
+            var page = document.body.getAttribute("data-page") || "default";
+            var list = BACKGROUNDS[page] || BACKGROUNDS.default;
+            var url = list[Math.floor(Math.random() * list.length)];
+            var isDark = document.documentElement.classList.contains("dark");
+            var overlay = isDark
+                ? "linear-gradient(to bottom, rgba(30,30,50,0.5), rgba(20,40,50,0.55)), "
+                : "linear-gradient(to bottom, rgba(255,255,255,0.25), rgba(240,248,255,0.3)), ";
+            document.body.style.backgroundImage = overlay + "url(" + url + ")";
+            document.body.style.backgroundSize = "cover";
+            document.body.style.backgroundPosition = "center";
+            document.body.style.backgroundAttachment = "fixed";
+        }
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", applyRandomBackground);
+        else applyRandomBackground();
+    })();
+    </script>
+    <script>
+    (function() {
+        'use strict';
+        var synth = window.speechSynthesis;
+        var femaleVoice = null;
+        function getFemaleVoice() {
+            if (femaleVoice) return femaleVoice;
+            var v = synth.getVoices();
+            for (var i = 0; i < v.length; i++)
+                if (/female|zira|samantha/i.test(v[i].name)) return v[i];
+            for (var j = 0; j < v.length; j++)
+                if (v[j].lang.indexOf('en') === 0) return v[j];
+            return v[0] || null;
+        }
+        if (synth) { synth.onvoiceschanged = function() { femaleVoice = getFemaleVoice(); }; femaleVoice = getFemaleVoice(); }
+
+        var SLOW_RATE = 0.82;
+        var PAUSE_BETWEEN_OPTIONS_MS = 700;
+
+        // Phonics: letter → example word so TTS says the sound (e.g. "sun" for S) not the letter name ("ess")
+        var PHONICS_LETTER_WORD = {
+            'A': { word: 'apple', place: 'middle' }, 'B': { word: 'ball', place: 'start' }, 'C': { word: 'cat', place: 'start' },
+            'D': { word: 'dog', place: 'start' }, 'E': { word: 'egg', place: 'middle' }, 'F': { word: 'fish', place: 'start' },
+            'G': { word: 'goat', place: 'start' }, 'H': { word: 'hat', place: 'start' }, 'I': { word: 'igloo', place: 'middle' },
+            'J': { word: 'jam', place: 'start' }, 'K': { word: 'kite', place: 'start' }, 'L': { word: 'lion', place: 'start' },
+            'M': { word: 'monkey', place: 'start' }, 'N': { word: 'nest', place: 'start' }, 'O': { word: 'octopus', place: 'middle' },
+            'P': { word: 'pig', place: 'start' }, 'Q': { word: 'queen', place: 'start' }, 'R': { word: 'run', place: 'start' },
+            'S': { word: 'sun', place: 'start' }, 'T': { word: 'top', place: 'start' }, 'U': { word: 'umbrella', place: 'middle' },
+            'V': { word: 'van', place: 'start' }, 'W': { word: 'web', place: 'start' }, 'X': { word: 'box', place: 'end' },
+            'Y': { word: 'yellow', place: 'start' }, 'Z': { word: 'zip', place: 'start' }
+        };
+        function toPhonicsSpeech(text) {
+            if (!text || typeof text !== 'string') return text;
+            var s = String(text);
+            // 1) "the letter X" or "letter X" first so "the letter 'S'" is one replacement (no double "the")
+            s = s.replace(/\b(the\s+)?letter\s+['"]?([A-Za-z])['"]?\b/gi, function(match, the, letter) {
+                var key = (letter || '').toUpperCase();
+                var info = PHONICS_LETTER_WORD[key];
+                if (!info) return match;
+                if (info.place === 'start') return (the ? 'the ' : '') + 'letter that starts the word ' + info.word;
+                if (info.place === 'end') return (the ? 'the ' : '') + 'letter at the end of ' + info.word;
+                return (the ? 'the ' : '') + 'letter in the middle of ' + info.word;
+            });
+            // 2) /s/ or /S/ → "the sound at the start of sun" (TTS says the sound, not "slash s slash")
+            s = s.replace(/\/([A-Za-z])\//g, function(_, letter) {
+                var key = letter.toUpperCase();
+                var info = PHONICS_LETTER_WORD[key];
+                if (!info) return _;
+                if (info.place === 'start') return 'the sound at the start of ' + info.word;
+                if (info.place === 'end') return 'the sound at the end of ' + info.word;
+                return 'the sound in the middle of ' + info.word;
+            });
+            // 3) Standalone 'S' or "S" (single letter in quotes) → "the letter that starts the word sun"
+            s = s.replace(/(^|[^a-zA-Z])['"]([A-Za-z])['"](?=[^a-zA-Z]|$)/g, function(match, before, letter) {
+                var key = letter.toUpperCase();
+                var info = PHONICS_LETTER_WORD[key];
+                if (!info) return match;
+                if (info.place === 'start') return before + 'the letter that starts the word ' + info.word;
+                if (info.place === 'end') return before + 'the letter at the end of ' + info.word;
+                return before + 'the letter in the middle of ' + info.word;
+            });
+            return s;
+        }
+        function getPhonicsSpeechContext(el) {
+            var node = el;
+            while (node) {
+                if (node.getAttribute && node.getAttribute('data-phonics-speech') === 'true') return true;
+                node = node.parentElement;
+            }
+            return false;
+        }
+
+        function speak(text, chunked) {
+            if (!text || !synth) return;
+            synth.cancel();
+            if (chunked && text.length > 80) {
+                var parts = String(text).split(/(?<=\.)\s+/).filter(Boolean);
+                if (!parts.length) parts = [text];
+                var i = 0;
+                function next() {
+                    if (i >= parts.length) return;
+                    var u = new SpeechSynthesisUtterance(parts[i].trim());
+                    u.rate = SLOW_RATE; u.pitch = 1.05; u.lang = 'en-US';
+                    if (getFemaleVoice()) u.voice = getFemaleVoice();
+                    u.onend = function() { i++; next(); };
+                    synth.speak(u);
+                }
+                next();
+            } else {
+                var u = new SpeechSynthesisUtterance(String(text));
+                u.rate = 0.95; u.pitch = 1.1; u.lang = 'en-US';
+                if (getFemaleVoice()) u.voice = getFemaleVoice();
+                synth.speak(u);
+            }
+        }
+
+        function playStoredAudio(url, onEnd) {
+            if (!url || !url.trim()) { if (onEnd) onEnd(); return; }
+            var a = new Audio(url);
+            a.onended = function() { if (onEnd) onEnd(); };
+            a.onerror = function() { if (onEnd) onEnd(); };
+            a.play().catch(function() { if (onEnd) onEnd(); });
+        }
+
+        function speakAtRate(text, rate, onEnd) {
+            if (!text || !synth) { if (onEnd) onEnd(); return; }
+            var u = new SpeechSynthesisUtterance(String(text));
+            u.rate = rate; u.pitch = 1.05; u.lang = 'en-US';
+            if (getFemaleVoice()) u.voice = getFemaleVoice();
+            u.onend = function() { if (onEnd) onEnd(); };
+            synth.speak(u);
+        }
+
+        function speakSequence(texts, rate, pauseMs, onComplete) {
+            if (!synth || !texts || !texts.length) { if (onComplete) onComplete(); return; }
+            rate = rate || SLOW_RATE;
+            pauseMs = pauseMs || PAUSE_BETWEEN_OPTIONS_MS;
+            var idx = 0;
+            function next() {
+                if (idx >= texts.length) { if (onComplete) onComplete(); return; }
+                var t = texts[idx].trim();
+                idx++;
+                if (!t) { setTimeout(next, pauseMs); return; }
+                speakAtRate(t, rate, function() { setTimeout(next, pauseMs); });
+            }
+            next();
+        }
+
+        function playFullGuide(container) {
+            if (!container || !synth) return;
+            synth.cancel();
+            var usePhonics = container.getAttribute('data-phonics-speech') === 'true';
+            var solution = (container.getAttribute('data-guide-solution') || '').trim();
+            var question = (container.getAttribute('data-guide-question') || '').trim();
+            var a = (container.getAttribute('data-guide-option-a') || '').trim();
+            var b = (container.getAttribute('data-guide-option-b') || '').trim();
+            var c = (container.getAttribute('data-guide-option-c') || '').trim();
+            var d = (container.getAttribute('data-guide-option-d') || '').trim();
+            if (usePhonics) {
+                question = toPhonicsSpeech(question);
+                a = toPhonicsSpeech(a); b = toPhonicsSpeech(b);
+                c = toPhonicsSpeech(c); d = toPhonicsSpeech(d);
+                solution = toPhonicsSpeech(solution);
+            }
+            var parts = [];
+            if (solution) {
+                var sentences = solution.split(/(?<=\.)\s+/).filter(Boolean);
+                if (sentences.length) parts = parts.concat(sentences);
+                else if (solution) parts.push(solution);
+            }
+            parts.push('The question is: ' + question);
+            parts.push('A. ' + a);
+            parts.push('B. ' + b);
+            if (c) parts.push('C. ' + c);
+            if (d) parts.push('D. ' + d);
+            speakSequence(parts, SLOW_RATE, PAUSE_BETWEEN_OPTIONS_MS);
+        }
+
+        function getSoundTheme(el) {
+            var node = el;
+            while (node) {
+                var t = node.getAttribute && node.getAttribute('data-sound-theme');
+                if (t) return t;
+                node = node.parentElement;
+            }
+            return document.body.getAttribute('data-sound-theme') || 'default';
+        }
+
+        var THEME_FREQ = { default: 520, math: 440, reading: 587, science: 349, english: 494, mathematics: 440, dashboard: 523, menu: 392 };
+
+        function playClick(theme) {
+            try {
+                var ctx = new (window.AudioContext || window.webkitAudioContext)();
+                var g = ctx.createGain();
+                g.connect(ctx.destination);
+                g.gain.value = 0.08;
+                var o = ctx.createOscillator();
+                o.connect(g);
+                o.type = 'sine';
+                var f = THEME_FREQ[theme] || THEME_FREQ.default;
+                o.frequency.value = f;
+                var t = ctx.currentTime;
+                g.gain.setValueAtTime(0.08, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+                o.start(t);
+                o.stop(t + 0.06);
+            } catch (e) {}
+        }
+
+        function playSFX(kind) {
+            try {
+                var ctx = new (window.AudioContext || window.webkitAudioContext)();
+                var g = ctx.createGain();
+                g.connect(ctx.destination);
+                g.gain.value = 0.2;
+                var o = ctx.createOscillator();
+                o.connect(g);
+                o.type = 'sine';
+                var t = ctx.currentTime;
+                if (kind === 'question') { o.frequency.value = 880; g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.01, t + 0.15); o.start(t); o.stop(t + 0.15); }
+                else if (kind === 'wrong') { o.frequency.value = 200; o.type = 'square'; g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.01, t + 0.2); o.start(t); o.stop(t + 0.2); }
+            } catch (e) {}
+        }
+        function playApplause(durationSec) {
+            try {
+                var ctx = new (window.AudioContext || window.webkitAudioContext)();
+                var master = ctx.createGain();
+                master.gain.value = 0.25;
+                master.connect(ctx.destination);
+                var numClaps = Math.floor(durationSec * 8);
+                for (var i = 0; i < numClaps; i++) {
+                    var t = ctx.currentTime + (i / 8) + (Math.random() * 0.06);
+                    var o = ctx.createOscillator();
+                    var g = ctx.createGain();
+                    o.connect(g); g.connect(master);
+                    o.type = 'sine';
+                    o.frequency.value = 180 + Math.random() * 120;
+                    g.gain.setValueAtTime(0, t);
+                    g.gain.linearRampToValueAtTime(0.3, t + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.01, t + 0.08);
+                    o.start(t); o.stop(t + 0.08);
+                }
+            } catch (e) {}
+        }
+
+        var musicCtx = null, musicGain = null, musicOn = false, musicTimeout = null, bgMusicAudio = null;
+        function startMusic() {
+            if (musicOn) return;
+            if (window.mindgrowMusic === false) return;
+            var url = typeof window.MINDGROW_BG_MUSIC_URL !== 'undefined' && window.MINDGROW_BG_MUSIC_URL ? window.MINDGROW_BG_MUSIC_URL : null;
+            if (url) {
+                try {
+                    bgMusicAudio = new Audio(url);
+                    bgMusicAudio.loop = true;
+                    bgMusicAudio.volume = 0.25;
+                    bgMusicAudio.play().then(function() { musicOn = true; }).catch(function() { startMusicFallback(); });
+                    bgMusicAudio.onerror = function() { startMusicFallback(); };
+                } catch (e) { startMusicFallback(); }
+                return;
+            }
+            startMusicFallback();
+        }
+        function startMusicFallback() {
+            if (musicOn) return;
+            try {
+                if (!musicCtx) { musicCtx = new (window.AudioContext || window.webkitAudioContext)(); musicGain = musicCtx.createGain(); musicGain.gain.value = 0.1; musicGain.connect(musicCtx.destination); }
+                if (musicCtx.state === 'suspended') musicCtx.resume();
+                musicOn = true;
+                if (window.mindgrowMusic === false) return;
+                function loop() {
+                    if (!musicOn || !musicCtx || !musicGain) return;
+                    var now = musicCtx.currentTime;
+                    var melody = [262, 330, 392, 330, 262, 294, 330, 262];
+                    for (var i = 0; i < 8; i++) {
+                        var o = musicCtx.createOscillator(), g = musicCtx.createGain();
+                        o.type = 'sine';
+                        o.frequency.value = melody[i];
+                        o.connect(g);
+                        g.connect(musicGain);
+                        g.gain.setValueAtTime(0.06, now + i * 0.4);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.4 + 0.35);
+                        o.start(now + i * 0.4);
+                        o.stop(now + i * 0.4 + 0.35);
+                    }
+                    musicTimeout = setTimeout(loop, 3.5 * 1000);
+                }
+                loop();
+            } catch (e) {}
+        }
+        function stopMusic() {
+            musicOn = false;
+            if (musicTimeout) { clearTimeout(musicTimeout); musicTimeout = null; }
+            if (bgMusicAudio) { try { bgMusicAudio.pause(); bgMusicAudio.currentTime = 0; } catch (e) {} bgMusicAudio = null; }
+        }
+        window.mindgrowMusic = true;
+        window.startMusic = startMusic;
+        window.stopMusic = stopMusic;
+        window.toggleMusic = function() { window.mindgrowMusic = !window.mindgrowMusic; if (window.mindgrowMusic) startMusic(); else stopMusic(); return window.mindgrowMusic; };
+
+        if (document.body.getAttribute('data-student') === 'true' && window.mindgrowMusic !== false) {
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startMusic);
+            else startMusic();
+        }
+
+        document.body.addEventListener('click', function(e) {
+            var target = e.target;
+            var theme = getSoundTheme(target);
+            if (target.closest('a, button, [role="button"], .game-btn, .mg-option-row, .listen-explanation, .play-full-guide, input[type="radio"], input[type="submit"], label.mg-option-row')) {
+                try { playClick(theme); } catch (err) {}
+            }
+            var el = target.closest('.play-full-guide');
+            if (el) {
+                e.preventDefault();
+                var container = document.getElementById('current-question');
+                if (container) playFullGuide(container);
+                return;
+            }
+            el = target.closest('.listen-explanation');
+            if (el) {
+                e.preventDefault();
+                var audioUrl = el.getAttribute('data-audio-url');
+                if (audioUrl && audioUrl.trim()) { if (synth) synth.cancel(); playStoredAudio(audioUrl); return; }
+                var t = el.getAttribute('data-speak-text');
+                if (t) {
+                    if (getPhonicsSpeechContext(el)) t = toPhonicsSpeech(t);
+                    speak(t, el.getAttribute('data-speak-chunked') !== 'false');
+                }
+                return;
+            }
+            el = target.closest('#game-music-toggle');
+            if (el && window.toggleMusic) { var on = window.toggleMusic(); el.textContent = on ? '🎵' : '🔇'; el.setAttribute('aria-label', on ? 'Music on' : 'Music off'); }
+        });
+
+        document.body.addEventListener('click', function(e) {
+            var el = e.target.closest('.listen-explanation');
+            if (!el) return;
+            e.preventDefault();
+            e.stopPropagation();
+            try { playClick(getSoundTheme(el)); } catch (err) {}
+            var audioUrl = el.getAttribute('data-audio-url');
+            if (audioUrl && audioUrl.trim()) { if (synth) synth.cancel(); playStoredAudio(audioUrl); return; }
+            var t = el.getAttribute('data-speak-text');
+            if (t) {
+                if (getPhonicsSpeechContext(el)) t = toPhonicsSpeech(t);
+                speak(t, el.getAttribute('data-speak-chunked') !== 'false');
+            }
+        }, true);
+
+        function initMgTryVisualDragDrop() {
+            var container = document.getElementById('mg-try-visual');
+            if (!container) return;
+            var pool = document.getElementById('mg-fruit-pool');
+            var icon = (container.getAttribute('data-icon') || '').trim();
+            if (!icon || !pool) return;
+            var draggedEl = null;
+            function countFruitsIn(el) { return el ? el.querySelectorAll('.mg-draggable-fruit').length : 0; }
+            function maxForZone(zone) { var m = zone.getAttribute('data-max'); return m ? parseInt(m, 10) : 999; }
+            function makeFruitSpan() {
+                var s = document.createElement('span');
+                s.className = 'mg-draggable-fruit text-2xl cursor-grab active:cursor-grabbing select-none touch-none';
+                s.setAttribute('draggable', 'true');
+                s.setAttribute('data-icon', icon);
+                s.setAttribute('role', 'button');
+                s.setAttribute('tabindex', '0');
+                s.setAttribute('title', 'Drag to a group');
+                s.textContent = icon;
+                s.addEventListener('dragstart', function(e) {
+                    draggedEl = s;
+                    e.dataTransfer.setData('text/plain', icon);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setDragImage(s, 0, 0);
+                    setTimeout(function() { s.classList.add('opacity-50'); }, 0);
+                });
+                s.addEventListener('dragend', function(ev) {
+                    s.classList.remove('opacity-50');
+                    if (ev && ev.dataTransfer && ev.dataTransfer.dropEffect === 'move' && draggedEl && draggedEl.parentNode) draggedEl.parentNode.removeChild(draggedEl);
+                    draggedEl = null;
+                });
+                return s;
+            }
+            container.querySelectorAll('.mg-draggable-fruit').forEach(function(fruit) {
+                fruit.addEventListener('dragstart', function(e) {
+                    draggedEl = fruit;
+                    e.dataTransfer.setData('text/plain', fruit.getAttribute('data-icon') || icon);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setDragImage(fruit, 0, 0);
+                    setTimeout(function() { fruit.classList.add('opacity-50'); }, 0);
+                });
+                fruit.addEventListener('dragend', function(e) {
+                    fruit.classList.remove('opacity-50');
+                    if (e.dataTransfer && e.dataTransfer.dropEffect === 'move' && draggedEl && draggedEl.parentNode) draggedEl.parentNode.removeChild(draggedEl);
+                    draggedEl = null;
+                });
+            });
+            function setupZone(z) {
+                z.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    var max = maxForZone(z);
+                    if (countFruitsIn(z) < max || z === pool) e.dataTransfer.dropEffect = 'move';
+                });
+                z.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    var droppedIcon = e.dataTransfer.getData('text/plain') || icon;
+                    var max = maxForZone(z);
+                    if (countFruitsIn(z) >= max && z !== pool) return;
+                    var newFruit = makeFruitSpan();
+                    newFruit.textContent = droppedIcon;
+                    newFruit.setAttribute('data-icon', droppedIcon);
+                    z.appendChild(newFruit);
+                    if (draggedEl && draggedEl.parentNode) draggedEl.parentNode.removeChild(draggedEl);
+                    e.dataTransfer.dropEffect = 'move';
+                    draggedEl = null;
+                });
+            }
+            container.querySelectorAll('.mg-drop-zone').forEach(setupZone);
+            if (pool && !pool.classList.contains('mg-drop-zone')) pool.classList.add('mg-drop-zone');
+            setupZone(pool);
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMgTryVisualDragDrop);
+        else initMgTryVisualDragDrop();
+
+        var ENCOURAGING = ['Good job!', 'Well done!', 'Awesome!', 'Fantastic!', 'You got it!', 'Superb!', 'Monsterific!', 'Bingo!', 'Hurraaah!', 'Brilliant!', 'Amazing!', 'You rock!', 'Star work!', 'Incredible!', 'Outstanding!', 'Way to go!'];
+        document.body.addEventListener('htmx:beforeRequest', function(ev) {
+            if (ev.detail && ev.detail.pathInfo && (ev.detail.pathInfo.requestPath || '').indexOf('continue_learning') !== -1 && window.mindgrowMusic !== false) startMusic();
+        });
+        document.body.addEventListener('htmx:afterSwap', function(ev) {
+            if (!ev.detail || !ev.detail.target || ev.detail.target.id !== 'question-container') return;
+            var root = ev.detail.target;
+            setTimeout(initMgTryVisualDragDrop, 50);
+            if (synth) synth.cancel();
+            var intro = root.querySelector('[data-intro-speak]');
+            if (intro) {
+                var introUrl = intro.getAttribute('data-intro-audio-url');
+                if (introUrl && introUrl.trim()) {
+                    setTimeout(function() { playSFX('question'); playStoredAudio(introUrl); }, 300);
+                } else {
+                    var text = intro.getAttribute('data-intro-speak');
+                    if (text && synth) {
+                        if (getPhonicsSpeechContext(intro)) text = toPhonicsSpeech(text);
+                        setTimeout(function() { playSFX('question'); speak(text, false); }, 300);
+                    }
+                }
+                return;
+            }
+            var result = root.querySelector('#answer-result-container');
+            if (result) {
+                setTimeout(function() {
+                    var ok = result.getAttribute('data-is-correct') === 'true';
+                    var chosen = ENCOURAGING[Math.floor(Math.random() * ENCOURAGING.length)];
+                    var msg = result.querySelector('[data-encouraging-message]');
+                    if (msg) { msg.textContent = chosen; msg.classList.remove('mg-encourage-pop'); msg.offsetHeight; msg.classList.add('mg-encourage-pop'); setTimeout(function() { msg.classList.remove('mg-encourage-pop'); }, 450); }
+                    var encUrl = result.getAttribute('data-encouragement-audio-url');
+                    if (ok) {
+                        playApplause(5);
+                        if (typeof confetti === 'function') confetti({ origin: { y: 0.7 }, particleCount: 100, spread: 70 });
+                        if (synth) synth.cancel();
+                        if (encUrl && encUrl.trim()) playStoredAudio(encUrl);
+                        else if (synth) { var u = new SpeechSynthesisUtterance(chosen); u.rate = 1.0; u.pitch = 1.15; u.lang = 'en-US'; if (getFemaleVoice()) u.voice = getFemaleVoice(); synth.speak(u); }
+                    } else {
+                        playSFX('wrong');
+                        if (encUrl && encUrl.trim()) playStoredAudio(encUrl);
+                        else if (synth) { var u = new SpeechSynthesisUtterance('You\'ll get it next time!'); u.rate = 0.95; u.pitch = 1.1; u.lang = 'en-US'; if (getFemaleVoice()) u.voice = getFemaleVoice(); synth.speak(u); }
+                    }
+                }, 80);
+            }
+        });
+    })();
+    </script>
+</body>
+</html>

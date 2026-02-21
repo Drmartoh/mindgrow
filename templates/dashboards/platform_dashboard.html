@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Platform Dashboard – MindGrow{% endblock %}
+{% block page_title %}Platform{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl space-y-6">
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft p-6">
+    <h2 class="text-xl font-semibold text-slate-900 dark:text-white">Platform overview</h2>
+    <p class="text-slate-600 dark:text-slate-400 text-sm mt-1">Manage schools and users. Use Django Admin for full control.</p>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft p-5">
+      <h3 class="font-semibold text-slate-900 dark:text-white">Schools</h3>
+      <p class="text-2xl font-bold text-primary mt-1">{{ schools|length }}</p>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft p-5">
+      <h3 class="font-semibold text-slate-900 dark:text-white">Total users</h3>
+      <p class="text-2xl font-bold text-primary mt-1">{{ user_count }}</p>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft p-5">
+      <h3 class="font-semibold text-slate-900 dark:text-white">Students</h3>
+      <p class="text-2xl font-bold text-primary mt-1">{{ student_count }}</p>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft p-5">
+      <h3 class="font-semibold text-slate-900 dark:text-white">Questions answered</h3>
+      <p class="text-2xl font-bold text-primary mt-1">{{ attempts_count|default:0 }}</p>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft p-5">
+      <h3 class="font-semibold text-slate-900 dark:text-white">Active subscriptions</h3>
+      <p class="text-2xl font-bold text-primary mt-1">{{ active_subscriptions|default:0 }}</p>
+    </div>
+  </div>
+
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+      <h3 class="font-semibold text-slate-900 dark:text-white">Schools</h3>
+    </div>
+    <div class="p-5">
+      {% if schools %}
+      <ul class="space-y-2">
+        {% for s in schools %}
+        <li class="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-700 last:border-0">
+          <span class="font-medium text-slate-900 dark:text-white">{{ s.name }}</span>
+          <span class="text-slate-500 dark:text-slate-400 text-sm">{{ s.classes.count }} classes, {{ s.members.count }} members</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-slate-600 dark:text-slate-400">No schools yet. Create schools in <a href="/admin/core/school/" class="text-primary hover:underline">Django Admin</a> and assign school admins and teachers to them.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="flex gap-4">
+    <a href="/admin/" class="inline-flex items-center px-4 py-2 rounded-xl font-medium bg-primary text-white hover:opacity-90 transition-opacity">Open Django Admin</a>
+  </div>
+</div>
+{% endblock %}

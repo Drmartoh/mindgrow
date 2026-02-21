@@ -1,0 +1,170 @@
+{# Challenge popup: reference UI – blue card, question bubble, green options, pink voice icons, mascots. #}
+<div class="question-popup-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/85 backdrop-blur-sm" id="question-modal" role="dialog" aria-modal="true" aria-labelledby="question-modal-title" data-sound-theme="{{ subject.slug|default:'default' }}">
+  <div class="flex flex-col w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl mg-question-card mg-popup-question-bg shadow-2xl animate-fade-in relative" id="current-question"
+       {% if question.skill.name == "Phonics" %}data-phonics-speech="true"{% endif %}
+       data-intro-speak="{{ intro_speak|default:'' }}"
+       data-question-text="{{ question.text|force_escape }}"
+       data-guide-solution="{{ solution_speech_before|default:''|force_escape }}"
+       data-guide-question="{{ question_speak_text|default:question.text|force_escape }}"
+       data-guide-option-a="{{ question.option_a|force_escape }}"
+       data-guide-option-b="{{ question.option_b|force_escape }}"
+       data-guide-option-c="{{ question.option_c|default:''|force_escape }}"
+       data-guide-option-d="{{ question.option_d|default:''|force_escape }}">
+    <div class="mg-question-card-header flex items-center justify-between gap-2 p-4 border-b-2 border-white/40 rounded-t-2xl">
+      <div class="flex flex-col gap-0.5">
+        <p class="text-sm font-bold text-white uppercase tracking-wide">⚡ {{ question.skill.name }}</p>
+        {% if is_example %}
+        <p class="text-xs font-bold text-white/90">📘 Example – listen to how we solve it, then try one yourself</p>
+        {% endif %}
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="{% url 'curriculum:subject_detail' subject.slug %}{% if grade_level is not None %}?grade={{ grade_level }}{% endif %}" class="flex items-center justify-center w-9 h-9 rounded-full bg-white/20 text-white hover:bg-white/30 border-2 border-white font-bold text-lg leading-none" title="Exit">×</a>
+      </div>
+    </div>
+    <div class="p-4 md:p-6 flex-1 flex flex-row items-stretch gap-2 md:gap-4">
+      <div class="hidden md:flex flex-col justify-end items-center shrink-0 w-16 lg:w-20" aria-hidden="true">
+        <span class="text-5xl lg:text-6xl" title="{{ hero_name }}">{{ hero_emoji }}</span>
+      </div>
+      <div class="flex-1 min-w-0 flex flex-col gap-5" aria-label="Question board">
+        {% if solution_steps_before %}
+        <section class="p-4 rounded-2xl bg-white/95 dark:bg-slate-800/95 border-2 border-white/80 shadow-lg" aria-label="How to get the answer">
+          <p class="text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">{{ hero_name }} explains: How to get the answer</p>
+          <ol class="list-decimal list-inside space-y-1.5 text-slate-700 dark:text-slate-300 text-sm mb-3">
+            {% for step in solution_steps_before %}
+            <li>{{ step }}</li>
+            {% endfor %}
+          </ol>
+          {% with parts=question.get_visual_parts %}
+            {% if parts %}
+            {% include "curriculum/partials/math_visual_solution.html" with parts=parts title="See:" %}
+            {% endif %}
+          {% endwith %}
+          <div class="flex flex-wrap gap-2 mt-2">
+            {% if solution_speech_before %}
+            <button type="button" class="listen-explanation mg-voice-btn inline-flex items-center gap-1 px-3 py-2 rounded-xl text-sm font-bold border-2 border-white" {% if audio_explanation_url %}data-audio-url="{{ audio_explanation_url }}"{% endif %} data-speak-text="{{ solution_speech_before|force_escape }}" data-speak-chunked="true" title="Hear {{ hero_name }} explain">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              Listen
+            </button>
+            {% endif %}
+            <button type="button" class="play-full-guide inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#9BFF00] text-[#1a1a1a] hover:opacity-90 text-sm font-bold border-2 border-white" title="Hear solution, then question, then each answer slowly">🔊 Full guide</button>
+          </div>
+        </section>
+        <p class="text-sm font-bold text-white drop-shadow">Now answer:</p>
+        {% endif %}
+        {% if not solution_steps_before %}
+        <button type="button" class="play-full-guide self-start inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#9BFF00] text-[#1a1a1a] hover:opacity-90 text-sm font-bold border-2 border-white" title="Hear question and each answer slowly">🔊 Full guide: question & answers</button>
+        {% endif %}
+        <div class="mg-question-bubble flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-5 py-5">
+          <h2 id="question-modal-title" class="text-xl md:text-2xl lg:text-3xl font-bold text-white m-0 flex-1 leading-snug">{{ question.text }}</h2>
+          <button type="button" class="listen-explanation mg-voice-btn shrink-0" {% if audio_question_url %}data-audio-url="{{ audio_question_url }}"{% endif %} data-speak-text="{{ question_speak_text|default:question.text|force_escape }}" title="Read question aloud" aria-label="Play question">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+          </button>
+        </div>
+        {% if try_visual_parts and not is_example %}
+        {% include "curriculum/partials/math_visual_try_yourself.html" %}
+        {% endif %}
+        {% if is_example %}
+        <div class="space-y-3 md:space-y-4">
+          <p class="text-sm font-bold text-white/90">Listen to each option, then tap Next to try one yourself.</p>
+          <div class="space-y-3 md:space-y-4">
+            <div class="mg-option-row flex items-center gap-4">
+              <span class="mg-option-letter">A</span>
+              <span class="flex-1 text-lg md:text-xl font-bold text-white text-left">{{ question.option_a }}</span>
+              <button type="button" class="listen-explanation mg-voice-btn" data-speak-text="{{ question.option_a|force_escape }}" title="Play option A" aria-label="Play option A">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              </button>
+            </div>
+            <div class="mg-option-row flex items-center gap-4">
+              <span class="mg-option-letter">B</span>
+              <span class="flex-1 text-lg md:text-xl font-bold text-white text-left">{{ question.option_b }}</span>
+              <button type="button" class="listen-explanation mg-voice-btn" data-speak-text="{{ question.option_b|force_escape }}" title="Play option B" aria-label="Play option B">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              </button>
+            </div>
+            {% if question.option_c %}
+            <div class="mg-option-row flex items-center gap-4">
+              <span class="mg-option-letter">C</span>
+              <span class="flex-1 text-lg md:text-xl font-bold text-white text-left">{{ question.option_c }}</span>
+              <button type="button" class="listen-explanation mg-voice-btn" data-speak-text="{{ question.option_c|force_escape }}" title="Play option C" aria-label="Play option C">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              </button>
+            </div>
+            {% endif %}
+            {% if question.option_d %}
+            <div class="mg-option-row flex items-center gap-4">
+              <span class="mg-option-letter">D</span>
+              <span class="flex-1 text-lg md:text-xl font-bold text-white text-left">{{ question.option_d }}</span>
+              <button type="button" class="listen-explanation mg-voice-btn" data-speak-text="{{ question.option_d|force_escape }}" title="Play option D" aria-label="Play option D">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              </button>
+            </div>
+            {% endif %}
+          </div>
+          <button type="button"
+                  class="game-btn mt-6 w-full md:w-auto px-8 py-3 rounded-2xl text-lg font-bold text-white border-2 border-white shadow-lg"
+                  hx-get="{% url 'curriculum:continue_learning' %}?subject={{ subject.slug }}{% if skill_id %}&amp;skill={{ skill_id }}{% elif question.skill_id %}&amp;skill={{ question.skill_id }}{% endif %}{% if grade_level is not None %}&amp;grade={{ grade_level }}{% endif %}&amp;exclude_question_id={{ question.id }}"
+                  hx-target="#question-container"
+                  hx-swap="innerHTML">
+            Next: try one yourself →
+          </button>
+        </div>
+        {% else %}
+        <form hx-post="{% url 'curriculum:submit_answer' %}"
+              hx-target="#question-container"
+              hx-swap="innerHTML"
+              class="space-y-3">
+          {% csrf_token %}
+          <input type="hidden" name="question_id" value="{{ question.id }}">
+          {% if skill_id %}<input type="hidden" name="skill_id" value="{{ skill_id }}">{% endif %}
+          {% if subject %}<input type="hidden" name="subject_slug" value="{{ subject.slug }}">{% endif %}
+          {% if grade_level is not None %}<input type="hidden" name="grade_level" value="{{ grade_level }}">{% endif %}
+          <div class="space-y-3 md:space-y-4">
+            <label class="mg-option-row flex items-center gap-4">
+              <input type="radio" name="answer" value="A" class="sr-only" required>
+              <span class="mg-option-letter">A</span>
+              <span class="flex-1 text-lg md:text-xl font-bold text-white text-left">{{ question.option_a }}</span>
+              <button type="button" class="listen-explanation mg-voice-btn" data-speak-text="{{ question.option_a|force_escape }}" title="Play option A" aria-label="Play option A" onclick="event.stopPropagation()">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              </button>
+            </label>
+            <label class="mg-option-row flex items-center gap-4">
+              <input type="radio" name="answer" value="B" class="sr-only">
+              <span class="mg-option-letter">B</span>
+              <span class="flex-1 text-lg md:text-xl font-bold text-white text-left">{{ question.option_b }}</span>
+              <button type="button" class="listen-explanation mg-voice-btn" data-speak-text="{{ question.option_b|force_escape }}" title="Play option B" aria-label="Play option B" onclick="event.stopPropagation()">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              </button>
+            </label>
+            {% if question.option_c %}
+            <label class="mg-option-row flex items-center gap-4">
+              <input type="radio" name="answer" value="C" class="sr-only">
+              <span class="mg-option-letter">C</span>
+              <span class="flex-1 text-lg md:text-xl font-bold text-white text-left">{{ question.option_c }}</span>
+              <button type="button" class="listen-explanation mg-voice-btn" data-speak-text="{{ question.option_c|force_escape }}" title="Play option C" aria-label="Play option C" onclick="event.stopPropagation()">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              </button>
+            </label>
+            {% endif %}
+            {% if question.option_d %}
+            <label class="mg-option-row flex items-center gap-4">
+              <input type="radio" name="answer" value="D" class="sr-only">
+              <span class="mg-option-letter">D</span>
+              <span class="flex-1 text-lg md:text-xl font-bold text-white text-left">{{ question.option_d }}</span>
+              <button type="button" class="listen-explanation mg-voice-btn" data-speak-text="{{ question.option_d|force_escape }}" title="Play option D" aria-label="Play option D" onclick="event.stopPropagation()">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              </button>
+            </label>
+            {% endif %}
+          </div>
+          <button type="submit" class="game-btn mt-6 w-full md:w-auto px-8 py-3 rounded-2xl text-lg font-bold text-white border-2 border-white shadow-lg">
+            Check answer
+          </button>
+        </form>
+        {% endif %}
+      </div>
+      <div class="hidden md:flex flex-col justify-end items-center shrink-0 w-16 lg:w-20" aria-hidden="true">
+        <span class="text-5xl lg:text-6xl" title="{{ hero_name }}">{{ hero_emoji }}</span>
+      </div>
+    </div>
+  </div>
+</div>

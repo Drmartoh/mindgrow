@@ -1,0 +1,15 @@
+{# Usage: {% include "components/button.html" with label="Continue" style="primary" type="submit" %} #}
+<button
+    type="{% if type %}{{ type }}{% else %}button{% endif %}"
+    class="inline-flex items-center justify-center px-4 py-2 rounded-lg font-medium transition-colors
+           {% if style == 'primary' %}bg-primary text-white hover:bg-blue-700
+           {% elif style == 'success' %}bg-success text-white hover:bg-green-600
+           {% elif style == 'warning' %}bg-warning text-white hover:bg-amber-600
+           {% elif style == 'outline' %}border-2 border-primary text-primary hover:bg-primary hover:text-white
+           {% else %}bg-slate-200 text-slate-800 hover:bg-slate-300{% endif %}
+           {% if disabled %} opacity-50 cursor-not-allowed{% endif %}
+           {{ extra_class|default:'' }}"
+    {% if disabled %}disabled{% endif %}
+>
+    {{ label }}
+</button>

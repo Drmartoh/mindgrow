@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}My Progress – MindGrow{% endblock %}
+{% block page_title %}My Progress{% endblock %}
+{% block body_attrs %} data-page="progress"{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
+    <p class="text-slate-600 dark:text-slate-400">Your mastery by subject and skill.</p>
+    {% if user.is_student %}
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{% url 'curriculum:attempt_history' %}" class="inline-flex items-center px-4 py-2 rounded-xl font-medium bg-[#4A90E2] text-white hover:opacity-90">📋 View right/wrong & redo</a>
+      <a href="{% url 'curriculum:report_card_pdf' %}" class="inline-flex items-center px-4 py-2 rounded-xl font-medium bg-[#9BFF00] text-[#1a1a1a] hover:opacity-90 border-2 border-lime-600">📄 Report card (grades)</a>
+      <a href="{% url 'curriculum:progress_pdf' %}" class="inline-flex items-center px-4 py-2 rounded-xl font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-primary hover:text-primary transition-colors">📥 Full PDF</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if progress_list %}
+  {% for sid, data in progress_by_subject.items %}
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft overflow-hidden mb-6">
+    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
+      <span class="text-2xl">{{ data.subject.icon|default:"📚" }}</span>
+      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">{{ data.subject.name }}</h2>
+    </div>
+    <div class="p-5">
+      <ul class="space-y-4">
+        {% for p in data.items %}
+        <li class="flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+          <div class="flex-1 min-w-0">
+            <p class="font-medium text-slate-900 dark:text-white">{{ p.skill.name }}</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">{{ p.skill.curriculum.name }}</p>
+          </div>
+          <div class="w-32 shrink-0">
+            {% widthratio p.mastery_level 1 100 as pct %}
+            {% include "components/progress_bar.html" with value=pct max=100 show_label=True %}
+          </div>
+          <span class="text-sm text-slate-600 dark:text-slate-400 shrink-0">{{ p.questions_correct }}/{{ p.questions_attempted }} correct</span>
+          {% if p.mastery_level >= 0.8 %}
+          <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 text-xs font-bold">🏆 Mastered</span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <a href="{% url 'curriculum:subject_detail' data.subject.slug %}" class="text-primary text-sm font-medium hover:underline mt-3 inline-block">Practice {{ data.subject.name }} →</a>
+    </div>
+  </div>
+  {% endfor %}
+  {% if progress_no_subject %}
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft overflow-hidden mb-6">
+    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Other</h2>
+    </div>
+    <div class="p-5">
+      <ul class="space-y-4">
+        {% for p in progress_no_subject %}
+        <li class="flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+          <div class="flex-1 min-w-0">
+            <p class="font-medium text-slate-900 dark:text-white">{{ p.skill.name }}</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">{{ p.skill.curriculum.name }}</p>
+          </div>
+          <div class="w-32 shrink-0">
+            {% widthratio p.mastery_level 1 100 as pct %}
+            {% include "components/progress_bar.html" with value=pct max=100 show_label=True %}
+          </div>
+          <span class="text-sm text-slate-600 dark:text-slate-400 shrink-0">{{ p.questions_correct }}/{{ p.questions_attempted }} correct</span>
+          {% if p.mastery_level >= 0.8 %}
+          <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 text-xs font-bold">🏆 Mastered</span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-8 text-center">
+    <p class="text-slate-600 dark:text-slate-400">No progress yet.</p>
+    <a href="{% url 'core:student_dashboard' %}" class="text-primary font-medium hover:underline mt-2 inline-block">Choose a subject to start →</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

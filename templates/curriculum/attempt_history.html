@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Attempt History – MindGrow{% endblock %}
+{% block page_title %}Attempt History{% endblock %}
+{% block body_attrs %} data-page="progress"{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto" data-sound-theme="progress">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
+    <p class="text-slate-600 dark:text-slate-400">Questions you got right and wrong. Redo any question to try again (attempt count will increase).</p>
+    <a href="{% url 'curriculum:skill_progress' %}" class="text-primary font-medium hover:underline">← Back to progress</a>
+  </div>
+
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <span class="text-sm font-medium text-slate-600 dark:text-slate-400">Filter:</span>
+    <a href="?period=today" class="px-3 py-1.5 rounded-xl text-sm font-medium {% if period == 'today' %}bg-[#4A90E2] text-white{% else %}bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-300{% endif %}">Today</a>
+    <a href="?period=week" class="px-3 py-1.5 rounded-xl text-sm font-medium {% if period == 'week' %}bg-[#4A90E2] text-white{% else %}bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-300{% endif %}">This week</a>
+    <a href="?period=month" class="px-3 py-1.5 rounded-xl text-sm font-medium {% if period == 'month' %}bg-[#4A90E2] text-white{% else %}bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-300{% endif %}">This month</a>
+    <a href="?period=year" class="px-3 py-1.5 rounded-xl text-sm font-medium {% if period == 'year' %}bg-[#4A90E2] text-white{% else %}bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-300{% endif %}">This year</a>
+  </div>
+
+  {% if attempts %}
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow overflow-hidden mb-6">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left">
+        <thead>
+          <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/50">
+            <th class="px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-300">Result</th>
+            <th class="px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-300">Question</th>
+            <th class="px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-300">Skill</th>
+            <th class="px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-300">Attempt</th>
+            <th class="px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-300">Date</th>
+            <th class="px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-300">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in attempts %}
+          <tr class="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/30">
+            <td class="px-4 py-3">
+              {% if a.is_correct %}
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200 text-xs font-bold">✓ Correct</span>
+              {% else %}
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-200 text-xs font-bold">✗ Wrong</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-sm text-slate-800 dark:text-slate-200 max-w-xs truncate" title="{{ a.question.text }}">{{ a.question.text|truncatewords:12 }}</td>
+            <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-400">{{ a.question.skill.name }}</td>
+            <td class="px-4 py-3 text-sm font-medium text-slate-700 dark:text-slate-300">
+              {% if a.attempt_number == 1 %}1st attempt{% elif a.attempt_number == 2 %}2nd attempt{% elif a.attempt_number == 3 %}3rd attempt{% else %}{{ a.attempt_number }}th attempt{% endif %}
+            </td>
+            <td class="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">{{ a.created_at|date:"M j, g:i A" }}</td>
+            <td class="px-4 py-3">
+              <button type="button"
+                      class="game-btn px-3 py-1.5 text-sm border-lime-600"
+                      hx-get="{% url 'curriculum:redo_question' %}?question_id={{ a.question_id }}"
+                      hx-target="#question-container"
+                      hx-swap="innerHTML">
+                Redo
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-8 text-center">
+    <p class="text-slate-600 dark:text-slate-400">No attempts in this period.</p>
+    <p class="text-sm text-slate-500 mt-1">Try a different filter or complete some practice first.</p>
+    <a href="{% url 'core:student_dashboard' %}" class="inline-block mt-3 text-primary font-medium hover:underline">Start practicing →</a>
+  </div>
+  {% endif %}
+
+  <div id="question-container" class="min-h-0"></div>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{# Usage: {% include "components/badge.html" with text="Active" style="success" %} #}
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+    {% if style == 'success' %}bg-green-100 text-green-800
+    {% elif style == 'warning' %}bg-amber-100 text-amber-800
+    {% elif style == 'primary' %}bg-blue-100 text-blue-800
+    {% else %}bg-slate-100 text-slate-800{% endif %}">
+    {{ text }}
+</span>

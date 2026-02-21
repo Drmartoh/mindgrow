@@ -1,0 +1,15 @@
+{# Usage: {% include "components/progress_bar.html" with value=75 max=100 show_label=True %} #}
+<div class="w-full">
+    <div class="h-2.5 bg-slate-200 rounded-full overflow-hidden">
+        <div
+            class="h-full rounded-full transition-all duration-300
+                   {% if value >= 70 %}bg-success
+                   {% elif value >= 40 %}bg-primary
+                   {% else %}bg-warning{% endif %}"
+            style="width: {% widthratio value max 100 %}%"
+        ></div>
+    </div>
+    {% if show_label %}
+    <p class="mt-1 text-sm text-slate-600">{{ value }}%</p>
+    {% endif %}
+</div>

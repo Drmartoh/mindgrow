@@ -1,0 +1,108 @@
+{# Renders visual math with icons. Multiplication = groups (e.g. 5 bunches of 4, count to 20). #}
+{% if parts %}
+<div class="math-visual my-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600" aria-hidden="true">
+  <p class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-3">{{ title|default:"Here's how:" }}</p>
+  {% for p in parts %}
+    {% if p.type == "grouped_add" %}
+  <p class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-3">Group 1 and Group 2 — count each group, then add them together:</p>
+  <div class="flex flex-wrap items-end justify-center gap-3 my-3">
+    <div class="relative inline-flex flex-col items-center">
+      <span class="absolute -top-2 left-1/2 -translate-x-1/2 z-10 w-7 h-7 rounded-full bg-sky-500 text-white text-xs font-bold flex items-center justify-center shadow">{{ p.a }}</span>
+      <div class="rounded-xl border-2 border-sky-400 bg-sky-50/80 px-3 py-2 pt-4 min-w-[4rem] flex flex-wrap items-center justify-center gap-0.5"><span class="math-visual-icons text-2xl">{{ p.group_a_str }}</span></div>
+      <span class="text-xs font-bold text-sky-600 mt-1">Group 1</span>
+    </div>
+    <span class="text-2xl font-bold text-sky-600 pb-2">+</span>
+    <div class="relative inline-flex flex-col items-center">
+      <span class="absolute -top-2 left-1/2 -translate-x-1/2 z-10 w-7 h-7 rounded-full bg-sky-500 text-white text-xs font-bold flex items-center justify-center shadow">{{ p.b }}</span>
+      <div class="rounded-xl border-2 border-sky-400 bg-sky-50/80 px-3 py-2 pt-4 min-w-[4rem] flex flex-wrap items-center justify-center gap-0.5"><span class="math-visual-icons text-2xl">{{ p.group_b_str }}</span></div>
+      <span class="text-xs font-bold text-sky-600 mt-1">Group 2</span>
+    </div>
+    <span class="text-2xl font-bold text-sky-600 pb-2">=</span>
+    <div class="relative inline-flex flex-col items-center">
+      <div class="rounded-xl border-2 border-sky-400 bg-sky-50/80 px-3 py-2 pt-4 min-w-[4rem] flex flex-wrap items-center justify-center gap-0.5"><span class="math-visual-icons text-2xl">{% if p.result_str %}{{ p.result_str }}{% else %}<span class="text-sky-600 font-bold">?</span>{% endif %}</span></div>
+      <span class="text-xs font-bold text-sky-600 mt-1">{% if p.show_result %}{{ p.result }} in all{% else %}?{% endif %}</span>
+    </div>
+  </div>
+  <p class="text-center text-slate-700 dark:text-slate-300 mt-2 text-sm font-bold">{{ p.a }} + {{ p.b }} = {% if p.show_result %}{{ p.result }}{% else %}?{% endif %}</p>
+    {% elif p.type == "grouped_sub" %}
+  <p class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-3">We start with a group, then take away — how many are left?</p>
+  <div class="flex flex-wrap items-end justify-center gap-3 my-3">
+    <div class="relative inline-flex flex-col items-center">
+      <span class="absolute -top-2 left-1/2 -translate-x-1/2 z-10 w-7 h-7 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center shadow">{{ p.a }}</span>
+      <div class="rounded-xl border-2 border-amber-400 bg-amber-50/80 px-3 py-2 pt-4 min-w-[4rem] flex flex-wrap items-center justify-center gap-0.5"><span class="math-visual-icons text-2xl">{{ p.start_str }}</span></div>
+      <span class="text-xs font-bold text-amber-700 mt-1">We have</span>
+    </div>
+    <span class="text-2xl font-bold text-slate-500 pb-2">−</span>
+    <div class="relative inline-flex flex-col items-center">
+      <span class="absolute -top-2 left-1/2 -translate-x-1/2 z-10 w-7 h-7 rounded-full bg-rose-500 text-white text-xs font-bold flex items-center justify-center shadow">{{ p.b }}</span>
+      <div class="rounded-xl border-2 border-rose-400 bg-rose-50/80 px-3 py-2 pt-4 min-w-[4rem] flex flex-wrap items-center justify-center gap-0.5"><span class="math-visual-icons text-2xl">{{ p.take_str }}</span></div>
+      <span class="text-xs font-bold text-rose-700 mt-1">Take away</span>
+    </div>
+    <span class="text-2xl font-bold text-slate-500 pb-2">=</span>
+    <div class="relative inline-flex flex-col items-center">
+      <div class="rounded-xl border-2 border-emerald-400 bg-emerald-50/80 px-3 py-2 pt-4 min-w-[4rem] flex flex-wrap items-center justify-center gap-0.5"><span class="math-visual-icons text-2xl">{% if p.result_str %}{{ p.result_str }}{% else %}<span class="text-amber-700 font-bold">?</span>{% endif %}</span></div>
+      <span class="text-xs font-bold text-emerald-700 mt-1">{% if p.show_result %}{{ p.result }} left{% else %}?{% endif %}</span>
+    </div>
+  </div>
+  <p class="text-center text-slate-700 dark:text-slate-300 mt-2 text-sm font-bold">{{ p.a }} − {{ p.b }} = {% if p.show_result %}{{ p.result }}{% else %}?{% endif %}</p>
+    {% elif p.type == "grouped_mul" %}
+  <p class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-3">{{ p.num_groups }} groups of {{ p.group_size }} — count each group, then add them:</p>
+  <div class="flex flex-wrap items-end justify-center gap-2 my-3">
+    {% for row in p.rows %}
+    <div class="relative inline-flex flex-col items-center">
+      <span class="absolute -top-2 left-1/2 -translate-x-1/2 z-10 w-6 h-6 rounded-full bg-violet-500 text-white text-xs font-bold flex items-center justify-center shadow">{{ p.group_size }}</span>
+      <div class="rounded-xl border-2 border-violet-400 bg-violet-50/80 px-2 py-2 pt-3 min-w-[4rem] flex flex-wrap items-center justify-center gap-0.5"><span class="math-visual-icons text-2xl">{{ row }}</span></div>
+    </div>
+    {% if not forloop.last %}<span class="text-2xl font-bold text-violet-600 pb-2">+</span>{% endif %}
+    {% endfor %}
+    <span class="text-2xl font-bold text-violet-600 pb-2">=</span>
+    <div class="relative inline-flex flex-col items-center">
+      <div class="rounded-xl border-2 border-violet-400 bg-violet-50/80 px-2 py-2 pt-3 min-w-[4rem] flex flex-wrap items-center justify-center gap-0.5"><span class="math-visual-icons text-2xl">{% if p.result_str %}{{ p.result_str }}{% else %}<span class="text-violet-600 font-bold">?</span>{% endif %}</span></div>
+      <span class="text-xs font-bold text-violet-600 mt-1">{% if p.show_result %}{{ p.result }} total{% else %}?{% endif %}</span>
+    </div>
+  </div>
+  <p class="text-center text-slate-700 dark:text-slate-300 mt-2 text-sm font-medium">{{ p.repeated_add_str }} = {% if p.show_result %}{{ p.result }}{% else %}?{% endif %}</p>
+  <p class="text-center text-slate-700 dark:text-slate-300 mt-1 text-sm font-bold">{{ p.num_groups }} × {{ p.group_size }} = {% if p.show_result %}{{ p.result }}{% else %}?{% endif %}</p>
+    {% elif p.type == "grouped_div" %}
+  <p class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-3">{{ p.total }} shared into {{ p.num_groups }} equal groups — count how many in each group:</p>
+  <div class="flex flex-wrap items-end justify-center gap-2 my-3">
+    {% for row in p.rows %}
+    <div class="relative inline-flex flex-col items-center">
+      <span class="absolute -top-2 left-1/2 -translate-x-1/2 z-10 w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center shadow">{{ p.group_size }}</span>
+      <div class="rounded-xl border-2 border-emerald-400 bg-emerald-50/80 px-2 py-2 pt-3 min-w-[4rem] flex flex-wrap items-center justify-center gap-0.5"><span class="math-visual-icons text-2xl">{{ row }}</span></div>
+    </div>
+    {% endfor %}
+    <span class="text-2xl font-bold text-emerald-600 pb-2">=</span>
+    <div class="relative inline-flex flex-col items-center">
+      <div class="rounded-xl border-2 border-emerald-500 bg-emerald-100/80 px-2 py-2 pt-3 min-w-[4rem] flex flex-wrap items-center justify-center gap-0.5"><span class="math-visual-icons text-2xl">{{ p.result_str }}</span></div>
+      <span class="text-xs font-bold text-emerald-700 mt-1">{{ p.result }} in each</span>
+    </div>
+  </div>
+  <p class="text-center text-slate-700 dark:text-slate-300 mt-2 text-sm font-medium">{{ p.total }} ÷ {{ p.num_groups }} = {{ p.result }} in each group</p>
+    {% endif %}
+  {% endfor %}
+  {% with first_part=parts|first %}
+  {% if first_part.type != "grouped_mul" and first_part.type != "grouped_div" and first_part.type != "grouped_add" and first_part.type != "grouped_sub" %}
+  <div class="flex flex-wrap items-center justify-center gap-2 md:gap-4 text-2xl md:text-3xl min-h-[3rem]">
+    {% for p in parts %}
+      {% if p.type == "operand" or p.type == "result" %}
+      <span class="inline-flex flex-wrap items-center justify-center gap-0.5 max-w-[200px] md:max-w-none" title="{{ p.label }}">
+        <span class="math-visual-icons">{{ p.icon_str }}</span>
+      </span>
+      {% elif p.type == "operator" %}
+      <span class="font-bold text-slate-500 dark:text-slate-400 mx-1">{{ p.label }}</span>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <p class="text-center text-slate-600 dark:text-slate-400 mt-2 text-sm font-medium">
+    {% for p in parts %}
+      {% if p.label %}{{ p.label }}{% if not forloop.last %} {% endif %}{% endif %}
+    {% endfor %}
+  </p>
+  {% endif %}
+  {% endwith %}
+  {% if explanation_sentence %}
+  <p class="text-center text-slate-700 dark:text-slate-300 mt-3 text-sm font-medium italic">"{{ explanation_sentence }}"</p>
+  {% endif %}
+</div>
+{% endif %}

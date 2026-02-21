@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Settings – MindGrow{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl space-y-8">
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
+      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Profile</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-400">Update your name and email.</p>
+    </div>
+    <form method="post" action="{% url 'core:settings' %}" class="p-6 space-y-4">
+      {% csrf_token %}
+      <input type="hidden" name="update_profile" value="1">
+      <div><label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ profile_form.first_name.label }}</label>{{ profile_form.first_name }}</div>
+      <div><label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ profile_form.last_name.label }}</label>{{ profile_form.last_name }}</div>
+      <div><label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ profile_form.email.label }}</label>{{ profile_form.email }}</div>
+      {% if profile_form.errors %}<p class="text-red-600 dark:text-red-400 text-sm">{{ profile_form.non_field_errors }}</p>{% endif %}
+      <button type="submit" class="px-4 py-2 rounded-xl font-medium bg-primary text-white hover:opacity-90">Save profile</button>
+    </form>
+  </div>
+
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
+      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Password</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-400">Change your password.</p>
+    </div>
+    <div class="p-6">
+      <a href="{% url 'core:password_change' %}" class="inline-flex px-4 py-2 rounded-xl font-medium border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">Change password</a>
+    </div>
+  </div>
+
+  {% if user.is_student and student_profile %}
+  <div id="superhero" class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft overflow-hidden scroll-mt-4">
+    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
+      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Choose your superhero & name</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-400">Pick a character and give them a name (e.g. Batman). They will appear when you learn and explain how to get the answers!</p>
+    </div>
+    <form method="post" action="{% url 'core:settings' %}" class="p-6 space-y-4">
+      {% csrf_token %}
+      <input type="hidden" name="update_superhero" value="1">
+      <div>
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Give your superhero a name</label>
+        <input type="text" name="superhero_custom_name" value="{{ student_profile.superhero_custom_name|default:'' }}" placeholder="e.g. Batman, Superman" maxlength="50" class="w-full px-4 py-3 border-2 border-slate-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+        <p class="text-xs text-slate-500 mt-1">This name will be used when your hero talks and explains answers.</p>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+        {% for opt in superhero_options %}
+        <label class="flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all {% if student_profile.superhero == opt.value %}border-green-500 bg-green-50 dark:bg-green-900/20{% else %}border-slate-200 dark:border-slate-600 hover:border-slate-300{% endif %}">
+          <input type="radio" name="superhero" value="{{ opt.value }}" class="w-4 h-4 text-green-600" {% if student_profile.superhero == opt.value %}checked{% endif %}>
+          <span class="text-2xl" aria-hidden="true">{{ opt.emoji }}</span>
+          <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ opt.label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      {% if superhero_form.superhero.errors %}<p class="text-red-600 text-sm mb-2">{{ superhero_form.superhero.errors }}</p>{% endif %}
+      <button type="submit" class="px-4 py-2 rounded-xl font-medium bg-primary text-white hover:opacity-90">Save superhero</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
+      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Appearance</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-400">Light or dark mode.</p>
+    </div>
+    <div class="p-6">
+      <p class="text-slate-600 dark:text-slate-400 text-sm">Use the sun/moon icon in the top bar to switch between light and dark mode. Your choice is saved in this browser.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Parent Dashboard – MindGrow{% endblock %}
+{% block page_title %}My Children{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl space-y-6">
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft p-6">
+    <h2 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">Link a child</h2>
+    <p class="text-slate-600 dark:text-slate-400 text-sm mb-4">Ask your child for their 8-character link code (they can find it on their Learn page). Enter it below to see their progress.</p>
+    <form method="post" action="{% url 'core:parent_link_child' %}" class="flex gap-2 flex-wrap">
+      {% csrf_token %}
+      <input type="text" name="link_code" placeholder="e.g. A1B2C3D4" maxlength="10" class="w-full max-w-[10rem] px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-primary focus:border-primary uppercase">
+      <button type="submit" class="px-4 py-2 rounded-xl font-medium bg-primary text-white hover:opacity-90 transition-opacity">Link child</button>
+    </form>
+  </div>
+
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-soft p-6">
+    <h2 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">Your Children</h2>
+    {% if students %}
+    <ul class="space-y-3">
+      {% for student in students %}
+      <li class="flex items-center justify-between py-3 px-4 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600">
+        <span class="font-medium text-slate-900 dark:text-white">{{ student.get_full_name|default:student.username }}</span>
+        <a href="{% url 'core:parent_child_progress' student_id=student.id %}" class="text-sm text-primary font-medium hover:underline">View progress</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-slate-600 dark:text-slate-400">No children linked yet. Use the link code above to connect to your child's account.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
